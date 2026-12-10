@@ -14,6 +14,7 @@ import {
     Hotel,
     Kanban,
     LayoutDashboard,
+    LayoutGrid,
     ListTodo,
     Lock,
     type LucideIcon,
@@ -86,6 +87,18 @@ export const sidebarItems: NavGroup[] = [
                 title: 'Theme Studio',
                 url: '/dashboard/theme-studio',
                 icon: Palette,
+            },
+            {
+                id: 'gallery',
+                title: 'Gallery',
+                url: '/dashboard/gallery',
+                icon: LayoutGrid,
+            },
+            {
+                id: 'customers',
+                title: 'Customers',
+                url: '/dashboard/customers',
+                icon: Users,
             },
             {
                 id: 'crm',

@@ -8,6 +8,8 @@ const IMPLEMENTED = new Set([
     '/dashboard/users',
     '/dashboard/profile',
     '/dashboard/theme-studio',
+    '/dashboard/gallery',
+    '/dashboard/customers',
     '/auth/v1/login',
 ]);
 
