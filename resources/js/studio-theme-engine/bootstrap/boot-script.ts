@@ -1,10 +1,14 @@
 
 import { PREFERENCE_REGISTRY } from "../contracts/preferences";
+import { FONT_DEFINITIONS } from "../contracts/fonts";
 
 export const BOOT_SCRIPT_ID = "studio-theme-boot";
 
 export function buildBootScriptCode(): string {
   const registryJson = JSON.stringify(PREFERENCE_REGISTRY).split("</").join("<\\/");
+  const fontFamilies: Record<string, string> = {};
+  for (const f of FONT_DEFINITIONS) fontFamilies[f.id] = "'" + f.family + "', " + f.fallback;
+  const fontFamiliesJson = JSON.stringify(fontFamilies).split("</").join("<\/");
   const lines: string[] = [];
   lines.push("(function () {");
   lines.push("  try {");
@@ -34,6 +38,7 @@ export function buildBootScriptCode(): string {
   lines.push("      preferences[key] = value;");
   lines.push("      root.setAttribute(definition.attribute, value);");
   lines.push("    });");
+  lines.push("    try { var FONT_FAMILIES = " + fontFamiliesJson + "; var fam = FONT_FAMILIES[preferences.font]; if (fam) root.style.setProperty('--app-font-sans', fam); } catch (e) {}");
   lines.push("    var mode = preferences.theme_mode;");
   lines.push("    var resolvedMode = mode === 'system' && window.matchMedia ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : mode === 'dark' ? 'dark' : 'light';");
   lines.push("    root.classList.toggle('dark', resolvedMode === 'dark');");
