@@ -7,6 +7,7 @@ async fn dashboard_finance() -> Page { inertia::render("Reference/dashboard/fina
 async fn dashboard_users() -> Page { inertia::render("Reference/dashboard/users", props! {}) }
 async fn dashboard_profile() -> Page { inertia::render("Reference/dashboard/profile", props! {}) }
 async fn auth_login() -> Page { inertia::render("Reference/auth/v1/login", props! {}) }
+async fn theme_studio() -> Page { inertia::render("Reference/dashboard/theme-studio", props! {}) }
 
 pub fn routes(route: &mut Router) {
     route.get("/", async || Redirect::to("/dashboard/default"));
@@ -16,6 +17,7 @@ pub fn routes(route: &mut Router) {
     route.get("/dashboard/users", dashboard_users);
     route.get("/dashboard/profile", dashboard_profile);
     route.get("/auth/v1/login", auth_login);
+    route.get("/dashboard/theme-studio", theme_studio);
 
     route.fallback(async || laravel::abort(404));
 }

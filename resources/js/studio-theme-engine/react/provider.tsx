@@ -12,7 +12,8 @@ import {
   type PreferenceValueMap,
 } from "../contracts/preferences";
 import { subscribeCrossTabPreferences } from "../persistence/adapters";
-import { applyPreference, applyThemeMode, subscribeToSystemTheme } from "../runtime/apply";
+import { applyPreference, applyThemeMode, subscribeToSystemTheme, applyActiveTheme } from "../runtime/apply";
+import { loadCustomThemesSync } from "../persistence/custom-themes";
 import { createPreferencesStore, type PreferencesState, type PreferencesStoreOptions } from "../store/preferences-store";
 
 const PreferencesStoreContext = createContext<StoreApi<PreferencesState> | null>(null);
@@ -24,6 +25,7 @@ function readDomPreference<K extends PreferenceKey>(key: K): PreferenceValueMap[
 }
 
 function readDomPreferences(): PreferenceValueMap {
+  loadCustomThemesSync();
   const values: PreferenceValueMap = { ...PREFERENCE_DEFAULTS };
   for (const key of PREFERENCE_KEYS) {
     (values as unknown as Record<string, unknown>)[key] = readDomPreference(key);
@@ -46,11 +48,14 @@ export function PreferencesStoreProvider(props: PreferencesStoreProviderProps) {
   const store = pair[0];
 
   useEffect(function () {
+    const values = readDomPreferences();
+    const resolved = document.documentElement.classList.contains("dark") ? "dark" : "light";
     store.setState({
-      values: readDomPreferences(),
-      resolvedThemeMode: document.documentElement.classList.contains("dark") ? "dark" : "light",
+      values: values,
+      resolvedThemeMode: resolved,
       isSynced: true,
     });
+    applyActiveTheme(values, resolved);
   }, [store]);
 
   useEffect(function () {

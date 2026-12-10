@@ -11,5 +11,10 @@ export type ContentLayout = (typeof CONTENT_LAYOUT_VALUES)[number];
 export const NAVBAR_STYLE_VALUES = ["sticky", "scroll"] as const;
 export type NavbarStyle = (typeof NAVBAR_STYLE_VALUES)[number];
 
-export const LAYOUT_ID_VALUES = SIDEBAR_VARIANT_VALUES;
-export type LayoutId = SidebarVariant;
+export const LAYOUT_MODE_VALUES = ["classic", "floating", "inset", "rail", "topnav", "hybrid", "double"] as const;
+export type LayoutId = (typeof LAYOUT_MODE_VALUES)[number];
+export type LayoutMode = LayoutId;
+export type SidebarLayoutId = SidebarVariant;
+
+export const DENSITY_VALUES = ["compact", "normal", "comfortable"] as const;
+export type DensityId = (typeof DENSITY_VALUES)[number];

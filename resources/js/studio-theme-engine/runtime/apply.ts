@@ -1,6 +1,8 @@
 
 import { PREFERENCE_REGISTRY, type PreferenceKey, type PreferenceValueMap } from "../contracts/preferences";
-import type { ResolvedThemeMode, ThemeMode } from "../contracts/themes";
+import type { ResolvedThemeMode, ThemeDefinition, ThemeMode } from "../contracts/themes";
+import { findCustomTheme } from "../persistence/custom-themes";
+import { applyBranding, loadBrandingSync } from "../branding/branding";
 
 export function resolveThemeMode(mode: ThemeMode, prefersDark?: boolean): ResolvedThemeMode {
   if (mode === "system") return prefersDark ? "dark" : "light";
@@ -41,6 +43,36 @@ export function applyPreferences(values: PreferenceValueMap): ResolvedThemeMode 
     if (r) resolved = r;
   }
   return resolved;
+}
+
+const appliedCustomTokenProps: Set<string> = new Set<string>();
+
+export function applyCustomThemeTokens(theme: ThemeDefinition | null, mode: ResolvedThemeMode): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  for (const name of Array.from(appliedCustomTokenProps)) {
+    root.style.removeProperty("--" + name);
+    appliedCustomTokenProps.delete(name);
+  }
+  if (!theme) return;
+  const merged: Record<string, string> = {};
+  const sources = [theme.tokens.shared, mode === "dark" ? theme.tokens.dark : theme.tokens.light];
+  for (const src of sources) {
+    for (const key of Object.keys(src)) {
+      const v = src[key as keyof typeof src];
+      if (typeof v === "string") merged[key] = v;
+    }
+  }
+  for (const key of Object.keys(merged)) {
+    root.style.setProperty("--" + key, merged[key]);
+    appliedCustomTokenProps.add(key);
+  }
+}
+
+export function applyActiveTheme(values: PreferenceValueMap, resolved: ResolvedThemeMode): void {
+  const custom = findCustomTheme(values.theme_preset);
+  applyCustomThemeTokens(custom, resolved);
+  applyBranding(loadBrandingSync());
 }
 
 export function subscribeToSystemTheme(onChange: (mode: ResolvedThemeMode) => void): () => void {

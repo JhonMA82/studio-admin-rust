@@ -1,17 +1,16 @@
 
 import { FONT_IDS, type FontId } from "./fonts";
-import type { ContentLayout, LayoutId, NavbarStyle, SidebarCollapsible, SidebarVariant } from "./layout";
-import { THEME_MODE_VALUES, THEME_PRESET_VALUES, type ThemeMode, type ThemePresetId } from "./themes";
+import { DENSITY_VALUES, LAYOUT_MODE_VALUES, type ContentLayout, type DensityId, type LayoutId, type NavbarStyle, type SidebarCollapsible, type SidebarVariant } from "./layout";
+import { THEME_MODE_VALUES, THEME_PRESET_VALUES, customThemeIds, type ThemeMode, type ThemePresetId } from "./themes";
 
 export type { ThemeMode, ThemePresetId, ResolvedThemeMode } from "./themes";
 export type { FontId } from "./fonts";
-export { THEME_MODE_VALUES, THEME_PRESET_VALUES, THEME_PRESET_OPTIONS } from "./themes";
-export { SIDEBAR_VARIANT_VALUES, SIDEBAR_COLLAPSIBLE_VALUES, CONTENT_LAYOUT_VALUES, NAVBAR_STYLE_VALUES } from "./layout";
 export { FONT_DEFINITIONS, FONT_IDS, getFontDefinition, isFontId } from "./fonts";
-export type { ContentLayout, LayoutId, NavbarStyle, SidebarCollapsible, SidebarVariant };
+export { THEME_MODE_VALUES, THEME_PRESET_VALUES, THEME_PRESET_OPTIONS } from "./themes";
+export { SIDEBAR_VARIANT_VALUES, SIDEBAR_COLLAPSIBLE_VALUES, CONTENT_LAYOUT_VALUES, NAVBAR_STYLE_VALUES, LAYOUT_MODE_VALUES, DENSITY_VALUES } from "./layout";
+export type { ContentLayout, LayoutId, LayoutMode, NavbarStyle, SidebarCollapsible, SidebarVariant, DensityId } from "./layout";
 
 export type PreferencePersistence = "none" | "client-cookie" | "server-cookie" | "localStorage";
-type LayoutPersistence = Exclude<PreferencePersistence, "localStorage">;
 
 export interface PreferenceDefinition<Values extends readonly string[], Persistence extends PreferencePersistence = PreferencePersistence> {
   values: Values;
@@ -41,6 +40,18 @@ export const PREFERENCE_REGISTRY = {
     persistence: "client-cookie",
     attribute: "data-font",
   },
+  density: {
+    values: DENSITY_VALUES,
+    defaultValue: "normal",
+    persistence: "client-cookie",
+    attribute: "data-density",
+  },
+  layout: {
+    values: LAYOUT_MODE_VALUES,
+    defaultValue: "classic",
+    persistence: "client-cookie",
+    attribute: "data-layout",
+  },
   content_layout: {
     values: ["centered", "full-width"] as const,
     defaultValue: "centered",
@@ -65,7 +76,7 @@ export const PREFERENCE_REGISTRY = {
     persistence: "client-cookie",
     attribute: "data-sidebar-collapsible",
   },
-} as const satisfies { [K in string]: PreferenceDefinition<readonly string[], PreferencePersistence | LayoutPersistence> };
+} as const satisfies { [K in string]: PreferenceDefinition<readonly string[], PreferencePersistence> };
 
 export type PreferenceKey = keyof typeof PREFERENCE_REGISTRY;
 
@@ -73,6 +84,8 @@ export interface PreferenceValueMap {
   theme_mode: ThemeMode;
   theme_preset: ThemePresetId;
   font: FontId;
+  density: DensityId;
+  layout: LayoutId;
   content_layout: ContentLayout;
   navbar_style: NavbarStyle;
   sidebar_variant: SidebarVariant;
@@ -89,7 +102,7 @@ export interface AppearancePreferences {
   mode: ThemeMode;
   typographyId: FontId;
   layoutId: LayoutId;
-  densityId: "normal";
+  densityId: DensityId;
   sidebarVariant: SidebarVariant;
   sidebarCollapsible: SidebarCollapsible;
   contentLayout: ContentLayout;
@@ -102,6 +115,8 @@ export const PREFERENCE_DEFAULTS: PreferenceValueMap = {
   theme_mode: "light",
   theme_preset: "default",
   font: "geist",
+  density: "normal",
+  layout: "classic",
   content_layout: "centered",
   navbar_style: "sticky",
   sidebar_variant: "sidebar",
@@ -114,6 +129,7 @@ export function getPreferencePersistence(key: PreferenceKey): PreferencePersiste
 
 export function isPreferenceValue<K extends PreferenceKey>(key: K, value: unknown): value is PreferenceValueMap[K] {
   if (typeof value !== "string") return false;
+  if (key === "theme_preset" && customThemeIds.has(value)) return true;
   const allowed = PREFERENCE_REGISTRY[key].values as readonly string[];
   return allowed.indexOf(value) >= 0;
 }

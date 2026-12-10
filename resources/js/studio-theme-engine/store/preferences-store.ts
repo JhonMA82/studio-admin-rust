@@ -8,7 +8,8 @@ import {
   type PreferenceValueMap,
 } from "../contracts/preferences";
 import type { ResolvedThemeMode } from "../contracts/themes";
-import { applyPreference } from "../runtime/apply";
+import { applyPreference, applyActiveTheme } from "../runtime/apply";
+import { loadCustomThemesSync } from "../persistence/custom-themes";
 import { persistPreference, persistPreferences, type PersistOptions } from "../persistence/persist";
 
 export interface PreferencesState {
@@ -27,6 +28,7 @@ export function createPreferencesStore(
   initialValues: Partial<PreferenceValueMap> = {},
   options: PreferencesStoreOptions = {},
 ): PreferencesStore {
+  loadCustomThemesSync();
   const values: PreferenceValueMap = { ...PREFERENCE_DEFAULTS };
   for (const key of PREFERENCE_KEYS) {
     const candidate = initialValues[key];
@@ -34,7 +36,7 @@ export function createPreferencesStore(
       (values as unknown as Record<string, unknown>)[key] = candidate;
     }
   }
-  const store = createStore<PreferencesState>()(function (set) {
+  const store = createStore<PreferencesState>()(function (set, get) {
     return {
       values: values,
       resolvedThemeMode: values.theme_mode === "dark" ? "dark" : "light",
@@ -42,6 +44,10 @@ export function createPreferencesStore(
       setPreference: function (key, value) {
         if (!isPreferenceValue(key, value)) return;
         const resolvedThemeMode = applyPreference(key, value);
+        const currentValues = get().values;
+        const nextValuesForTheme: PreferenceValueMap = { ...currentValues };
+        (nextValuesForTheme as unknown as Record<string, unknown>)[key] = value;
+        applyActiveTheme(nextValuesForTheme, resolvedThemeMode || get().resolvedThemeMode);
         set(function (state) {
           const nextValues: PreferenceValueMap = { ...state.values };
           (nextValues as unknown as Record<string, unknown>)[key] = value;
@@ -68,6 +74,7 @@ export function createPreferencesStore(
         } else {
           void persistPreferences({ ...PREFERENCE_DEFAULTS }, options);
         }
+        applyActiveTheme({ ...PREFERENCE_DEFAULTS }, resolvedThemeMode);
         set({ values: { ...PREFERENCE_DEFAULTS }, resolvedThemeMode: resolvedThemeMode });
       },
     };

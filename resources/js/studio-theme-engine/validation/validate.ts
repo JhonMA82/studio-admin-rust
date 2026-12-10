@@ -8,7 +8,7 @@ import {
   type PreferenceValueMap,
   type StoredPreferences,
 } from "../contracts/preferences";
-import { SIDEBAR_VARIANT_VALUES } from "../contracts/layout";
+import { DENSITY_VALUES, LAYOUT_MODE_VALUES } from "../contracts/layout";
 import { FONT_IDS } from "../contracts/fonts";
 import { THEME_MODE_VALUES, THEME_PRESET_VALUES } from "../contracts/themes";
 
@@ -58,8 +58,8 @@ export function validateAppearancePreferences(input: unknown): ValidationResult<
   if (typeof input.themeId !== "string" || (THEME_PRESET_VALUES as readonly string[]).indexOf(input.themeId) < 0) issues.push("invalid themeId");
   if (typeof input.mode !== "string" || (THEME_MODE_VALUES as readonly string[]).indexOf(input.mode) < 0) issues.push("invalid mode");
   if (typeof input.typographyId !== "string" || (FONT_IDS as readonly string[]).indexOf(input.typographyId) < 0) issues.push("invalid typographyId");
-  if (typeof input.layoutId !== "string" || (SIDEBAR_VARIANT_VALUES as readonly string[]).indexOf(input.layoutId) < 0) issues.push("invalid layoutId");
-  if (input.densityId !== "normal") issues.push("unsupported densityId for stage 2 (only normal)");
+  if (typeof input.layoutId !== "string" || (LAYOUT_MODE_VALUES as readonly string[]).indexOf(input.layoutId) < 0) issues.push("invalid layoutId");
+  if (typeof input.densityId !== "string" || (DENSITY_VALUES as readonly string[]).indexOf(input.densityId) < 0) issues.push("invalid densityId");
   const sidebars = ["sidebar", "inset", "floating"];
   if (typeof input.sidebarVariant !== "string" || sidebars.indexOf(input.sidebarVariant) < 0) issues.push("invalid sidebarVariant");
   if (input.sidebarCollapsible !== "icon" && input.sidebarCollapsible !== "offcanvas") issues.push("invalid sidebarCollapsible");

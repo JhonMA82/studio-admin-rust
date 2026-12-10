@@ -13,7 +13,9 @@ import {
     SelectValue,
 } from '@/studio/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/studio/components/ui/toggle-group';
+import Link from '@/studio/lib/link';
 import { fontOptions } from '@/studio/lib/fonts/registry';
+import type { DensityId, LayoutId } from '@/studio/lib/preferences/layout';
 import { PREFERENCE_REGISTRY } from '@/studio/lib/preferences/preferences-config';
 import { THEME_PRESET_OPTIONS } from '@/studio/lib/preferences/theme';
 import { usePreferencesStore } from '@/studio/stores/preferences/preferences-provider';
@@ -36,6 +38,8 @@ export function LayoutControls() {
         sidebar_variant: variant,
         sidebar_collapsible: collapsible,
         font,
+        density,
+        layout,
     } = values;
 
     const onThemePresetChange = (value: string) => {
@@ -239,6 +243,48 @@ export function LayoutControls() {
                                 </ToggleGroupItem>
                             </ToggleGroup>
                         </div>
+
+
+                        <div className="space-y-1">
+                            <Label className="text-xs font-medium">Density</Label>
+                            <ToggleGroup
+                                size="sm"
+                                spacing={0}
+                                variant="outline"
+                                type="single"
+                                value={density}
+                                onValueChange={(nextDensity: string) => {
+                                    if (!nextDensity) return;
+                                    setPreference('density', nextDensity as DensityId);
+                                }}
+                            >
+                                <ToggleGroupItem value="compact" aria-label="Toggle compact">Compact</ToggleGroupItem>
+                                <ToggleGroupItem value="normal" aria-label="Toggle normal">Normal</ToggleGroupItem>
+                                <ToggleGroupItem value="comfortable" aria-label="Toggle comfortable">Comfortable</ToggleGroupItem>
+                            </ToggleGroup>
+                        </div>
+                        <div className="space-y-1">
+                            <Label className="text-xs font-medium">Layout</Label>
+                            <Select
+                                value={layout}
+                                onValueChange={(value: string) => {
+                                    if (!value) return;
+                                    setPreference('layout', value as LayoutId);
+                                }}
+                            >
+                                <SelectTrigger size="sm" className="w-full text-xs"><SelectValue className="items-center" placeholder="Layout" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {['classic', 'floating', 'inset', 'rail', 'topnav', 'hybrid', 'double'].map((mode) => (
+                                            <SelectItem key={mode} className="text-xs capitalize" value={mode}>{mode}</SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <Button type="button" size="sm" variant="outline" className="w-full text-xs" asChild>
+                            <Link href="/dashboard/theme-studio">Open Theme Studio</Link>
+                        </Button>
 
                         <Button
                             type="button"

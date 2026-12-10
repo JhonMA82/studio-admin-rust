@@ -7,6 +7,7 @@ const IMPLEMENTED = new Set([
     '/dashboard/finance',
     '/dashboard/users',
     '/dashboard/profile',
+    '/dashboard/theme-studio',
     '/auth/v1/login',
 ]);
 

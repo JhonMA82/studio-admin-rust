@@ -2,7 +2,8 @@ import Link from '@/studio/lib/link';
 
 import { useShallow } from 'zustand/react/shallow';
 
-import { AppLogo } from '@/studio/components/app-logo';
+import { BrandedLogo } from '@/studio/components/branded-logo';
+import { useBrandingConfig } from '@/studio-theme-engine/react/branding';
 import {
     Sidebar,
     SidebarContent,
@@ -28,6 +29,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         url,
         props: { name, user },
     } = usePage<SharedProps>();
+    const branding = useBrandingConfig();
     const reference = url.startsWith('/dashboard') || url.startsWith('/reference/');
     const sidebarItems = useStudioNavigation();
     const { sidebarVariant, sidebarCollapsible, isSynced } = usePreferencesStore(
@@ -48,8 +50,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     <SidebarMenuItem>
                         <SidebarMenuButton asChild>
                             <Link prefetch={false} href={'/dashboard/default'}>
-                                <AppLogo />
-                                <span className="text-base font-semibold">{name}</span>
+                                <BrandedLogo />
+                                <span className="text-base font-semibold">{branding.name || name}</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

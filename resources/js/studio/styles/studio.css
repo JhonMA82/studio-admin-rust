@@ -307,3 +307,65 @@ html:has([data-landing-page]) {
 body {
     min-height: 100vh;
 }
+
+/* Studio Design System Stage 3: semantic state tokens + density system.
+   Appended unlayered at the end of each app stylesheet so density rules win over Tailwind utilities layer.
+   Normal density intentionally has NO rules: it is pixel-identical to upstream. */
+
+:root {
+  --success: oklch(0.596 0.145 163.293);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.828 0.189 84.429);
+  --warning-foreground: oklch(0.21 0.034 264.665);
+  --info: oklch(0.588 0.158 241.966);
+  --info-foreground: oklch(0.985 0 0);
+  --error: var(--destructive);
+  --focus: var(--ring);
+  --selected: var(--accent);
+}
+
+.dark {
+  --success: oklch(0.696 0.17 162.48);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.769 0.188 70.08);
+  --warning-foreground: oklch(0.21 0.034 264.665);
+  --info: oklch(0.68 0.17 237.323);
+  --info-foreground: oklch(0.145 0 0);
+  --error: var(--destructive);
+  --focus: var(--ring);
+  --selected: var(--accent);
+}
+
+/* Density: compact (min control 28px, WCAG target-size AA floor is 24px) */
+[data-density="compact"] [data-slot="button"][data-size="default"] { height: 1.75rem; }
+[data-density="compact"] [data-slot="button"][data-size="sm"] { height: 1.5rem; }
+[data-density="compact"] [data-slot="button"][data-size="lg"] { height: 2rem; }
+[data-density="compact"] [data-slot="button"][data-size="icon"] { width: 1.75rem; height: 1.75rem; }
+[data-density="compact"] [data-slot="button"][data-size="icon-sm"] { width: 1.5rem; height: 1.5rem; }
+[data-density="compact"] [data-slot="button"][data-size="icon-lg"] { width: 2rem; height: 2rem; }
+[data-density="compact"] [data-slot="input"],
+[data-density="compact"] [data-slot="select-trigger"],
+[data-density="compact"] [data-slot="native-select"] { height: 1.75rem; }
+[data-density="compact"] [data-slot="table-cell"] { padding: 0.375rem 0.5rem; }
+[data-density="compact"] [data-slot="table-head"] { height: 2rem; }
+[data-density="compact"] [data-slot="card"] { --card-spacing: 0.75rem; }
+[data-density="compact"] [data-slot="sidebar-menu-button"] { min-height: 1.75rem; }
+[data-density="compact"] [data-slot="dialog-content"] { padding: 1rem; }
+[data-density="compact"] [data-slot="field"] { gap: 0.375rem; }
+
+/* Density: comfortable */
+[data-density="comfortable"] [data-slot="button"][data-size="default"] { height: 2.5rem; }
+[data-density="comfortable"] [data-slot="button"][data-size="sm"] { height: 2.25rem; }
+[data-density="comfortable"] [data-slot="button"][data-size="lg"] { height: 2.75rem; }
+[data-density="comfortable"] [data-slot="button"][data-size="icon"] { width: 2.5rem; height: 2.5rem; }
+[data-density="comfortable"] [data-slot="button"][data-size="icon-sm"] { width: 2.25rem; height: 2.25rem; }
+[data-density="comfortable"] [data-slot="button"][data-size="icon-lg"] { width: 2.75rem; height: 2.75rem; }
+[data-density="comfortable"] [data-slot="input"],
+[data-density="comfortable"] [data-slot="select-trigger"],
+[data-density="comfortable"] [data-slot="native-select"] { height: 2.5rem; }
+[data-density="comfortable"] [data-slot="table-cell"] { padding: 0.875rem 0.75rem; }
+[data-density="comfortable"] [data-slot="table-head"] { height: 3rem; }
+[data-density="comfortable"] [data-slot="card"] { --card-spacing: 1.5rem; }
+[data-density="comfortable"] [data-slot="sidebar-menu-button"] { min-height: 2.5rem; }
+[data-density="comfortable"] [data-slot="dialog-content"] { padding: 1.75rem; }
+[data-density="comfortable"] [data-slot="field"] { gap: 0.875rem; }
