@@ -54,10 +54,10 @@ export function loadBrandingSync(storage?: StorageLike | null): BrandingConfig {
   const store = storage !== undefined ? storage : defaultStorage();
   if (!store) return { name: "" };
   let raw: string | null = null;
-  try { raw = store.getItem(BRANDING_KEY); } catch (e) { return { name: "" }; }
+  try { raw = store.getItem(BRANDING_KEY); } catch { return { name: "" }; }
   if (!raw) return { name: "" };
   let parsed: unknown = null;
-  try { parsed = JSON.parse(raw); } catch (e) { return { name: "" }; }
+  try { parsed = JSON.parse(raw); } catch { return { name: "" }; }
   const checked = validateBranding(parsed);
   return checked.value || { name: "" };
 }

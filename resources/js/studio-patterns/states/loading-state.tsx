@@ -17,7 +17,10 @@ export function LoadingState(props: LoadingStateProps) {
       <span className="text-muted-foreground text-sm">{props.label || "Loading..."}</span>
       {rows > 0 ? (
         <div className="flex w-full max-w-md flex-col gap-2" aria-hidden="true">
-          {Array.from({ length: rows }).map(function (_, i) { return <Skeleton key={i} className="h-4 w-full" />; })}
+          {Array.from({ length: rows }).map(function (_, i) {
+            // biome-ignore lint/suspicious/noArrayIndexKey: decorative skeleton rows in fixed order
+            return <Skeleton key={i} className="h-4 w-full" />;
+          })}
         </div>
       ) : null}
     </div>

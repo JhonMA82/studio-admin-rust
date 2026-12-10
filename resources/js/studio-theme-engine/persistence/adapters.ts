@@ -37,7 +37,7 @@ export function parseCookieString(cookieString: string): Record<string, string> 
     if (eq <= 0) continue;
     const name = trimmed.slice(0, eq).trim();
     let value = trimmed.slice(eq + 1).trim();
-    try { value = decodeURIComponent(value); } catch (e) { /* keep raw */ }
+    try { value = decodeURIComponent(value); } catch { /* keep raw */ }
     out[name] = value;
   }
   return out;
@@ -45,14 +45,14 @@ export function parseCookieString(cookieString: string): Record<string, string> 
 
 export function readCookieValue(name: string, cookieString: string): string | null {
   const parsed = parseCookieString(cookieString);
-  return Object.prototype.hasOwnProperty.call(parsed, name) ? parsed[name] : null;
+  return Object.hasOwn(parsed, name) ? parsed[name] : null;
 }
 
 export function defaultStorage(): StorageLike | null {
   try {
     if (typeof window === "undefined") return null;
     return window.localStorage;
-  } catch (e) { return null; }
+  } catch { return null; }
 }
 
 export function defaultCookieDocument(): CookieDocumentLike | null {
@@ -104,7 +104,7 @@ export class CookieAdapter implements PreferencesAdapter {
     const raw: Record<string, unknown> = {};
     let found = false;
     for (const key of PREFERENCE_KEYS) {
-      if (Object.prototype.hasOwnProperty.call(cookies, key)) { raw[key] = cookies[key]; found = true; }
+      if (Object.hasOwn(cookies, key)) { raw[key] = cookies[key]; found = true; }
     }
     if (!found) return Promise.resolve(null);
     return Promise.resolve(migrateStoredPreferences(raw).stored);
@@ -117,7 +117,7 @@ export class CookieAdapter implements PreferencesAdapter {
       if (value === undefined) continue;
       this.doc.cookie = key + "=" + encodeURIComponent(value as string) + "; path=/; max-age=" + this.maxAge + "; SameSite=Lax";
       if (this.storage) {
-        try { this.storage.setItem(CROSS_TAB_PREFIX + key, value as string); } catch (e) { /* mirror is best-effort */ }
+        try { this.storage.setItem(CROSS_TAB_PREFIX + key, value as string); } catch { /* mirror is best-effort */ }
       }
     }
     return Promise.resolve();
@@ -126,7 +126,7 @@ export class CookieAdapter implements PreferencesAdapter {
     if (!this.doc) return Promise.resolve();
     for (const key of PREFERENCE_KEYS) {
       this.doc.cookie = key + "=; path=/; max-age=0; SameSite=Lax";
-      if (this.storage) { try { this.storage.removeItem(CROSS_TAB_PREFIX + key); } catch (e) { /* ignore */ } }
+      if (this.storage) { try { this.storage.removeItem(CROSS_TAB_PREFIX + key); } catch { /* ignore */ } }
     }
     return Promise.resolve();
   }

@@ -10,10 +10,10 @@ export function loadCustomThemesSync(storage?: StorageLike | null): ThemeDefinit
   const store = storage !== undefined ? storage : defaultStorage();
   if (!store) return [];
   let raw: string | null = null;
-  try { raw = store.getItem(CUSTOM_THEMES_KEY); } catch (e) { return []; }
+  try { raw = store.getItem(CUSTOM_THEMES_KEY); } catch { return []; }
   if (!raw) return [];
   let parsed: unknown = null;
-  try { parsed = JSON.parse(raw); } catch (e) { return []; }
+  try { parsed = JSON.parse(raw); } catch { return []; }
   if (!Array.isArray(parsed)) return [];
   const out: ThemeDefinition[] = [];
   for (const item of parsed.slice(0, MAX_CUSTOM_THEMES)) {

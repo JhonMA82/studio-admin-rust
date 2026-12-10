@@ -19,6 +19,7 @@ export function MetricCard(props: MetricCardProps) {
       {props.spark && props.spark.length > 0 ? (
         <div className="pointer-events-none absolute right-4 bottom-4 flex h-10 items-end gap-1" aria-hidden="true">
           {props.spark.map(function (v, i) {
+            // biome-ignore lint/suspicious/noArrayIndexKey: decorative static bars rendered in fixed order
             return <span key={i} className="w-2 rounded-t" style={{ height: Math.max(12, Math.round((v / max) * 100)) + "%", backgroundColor: "var(--chart-" + ((i % 5) + 1) + ")" }} />;
           })}
         </div>

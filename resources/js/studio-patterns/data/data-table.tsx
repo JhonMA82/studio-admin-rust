@@ -116,6 +116,7 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
     enableRowSelection: !!props.enableSelection,
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intent: notify only when rowSelection changes; table reads current selection
   useEffect(function () {
     if (!props.enableSelection) return;
     const selected = table.getSelectedRowModel().rows.map(function (r) { return r.original; });

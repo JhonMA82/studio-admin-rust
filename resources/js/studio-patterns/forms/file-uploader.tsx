@@ -55,6 +55,7 @@ export function FileUploader(props: FileUploaderProps) {
         <ul className="flex flex-col gap-1">
           {props.files.map(function (file, index) {
             return (
+              // biome-ignore lint/suspicious/noArrayIndexKey: duplicate file names are possible, position disambiguates
               <li key={file.name + "-" + index} className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-sm">
                 <span className="truncate">{file.name} <span className="text-muted-foreground">({Math.max(1, Math.round(file.size / 1024))} KB)</span></span>
                 <Button

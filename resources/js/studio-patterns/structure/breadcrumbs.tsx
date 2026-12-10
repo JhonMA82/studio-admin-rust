@@ -22,7 +22,7 @@ export function Breadcrumbs(props: BreadcrumbsProps) {
         {props.items.map(function (item, index) {
           const last = index === props.items.length - 1;
           return (
-            <li key={item.label + "-" + index} className="flex items-center gap-1">
+            <li key={item.href || item.label} className="flex items-center gap-1">
               {index > 0 ? <ChevronRight className="text-muted-foreground size-3.5" aria-hidden="true" /> : null}
               {last || !item.href ? (
                 <span aria-current={last ? "page" : undefined} className={last ? "font-medium" : "text-muted-foreground"}>{item.label}</span>

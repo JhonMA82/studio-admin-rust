@@ -1,5 +1,5 @@
 
-export const STUDIO_THEME_ENGINE_VERSION = "0.2.0";
+export const STUDIO_THEME_ENGINE_VERSION = "1.0.0";
 export * from "./contracts/fonts";
 export * from "./contracts/layout";
 export * from "./contracts/themes";

@@ -10,10 +10,7 @@ export function serializeTheme(theme: ThemeDefinition): string {
 export function parseThemeJsonImport(text: string): ValidationResult<ThemeDefinition | null> {
   if (text.length > 70000) return { value: null, issues: ["payload too large (max 70KB)"] };
   let parsed: unknown = null;
-  try { parsed = JSON.parse(text); } catch (e) { return { value: null, issues: ["invalid JSON"] }; }
-  if (isRecord(parsed) && isRecord(parsed.tokens) === false && isRecord(parsed)) {
-    // Flat inspectcn-style token map: { "--primary": "...", ... } or { tokens: {...} } handled below as light
-  }
+  try { parsed = JSON.parse(text); } catch { return { value: null, issues: ["invalid JSON"] }; }
   if (isRecord(parsed) && !("tokens" in parsed) && !("schemaVersion" in parsed)) {
     const light: ThemeTokenMap = {};
     const issues: string[] = [];

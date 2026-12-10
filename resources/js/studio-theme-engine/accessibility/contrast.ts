@@ -4,7 +4,7 @@ function clamp01(n: number): number { return n < 0 ? 0 : n > 1 ? 1 : n; }
 export interface SrgbStop { r: number; g: number; b: number; alpha: number }
 
 function srgbToLinear(c: number): number {
-  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
 export function parseColor(value: string): SrgbStop | null {
@@ -79,7 +79,7 @@ export function parseColor(value: string): SrgbStop | null {
   const linR = clamp01(4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3);
   const linG = clamp01(-1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3);
   const linB = clamp01(-0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3);
-  const toSrgb = function (c: number) { return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; };
+  const toSrgb = function (c: number) { return c <= 0.0031308 ? 12.92 * c : 1.055 * (c ** (1 / 2.4)) - 0.055; };
   return { r: clamp01(toSrgb(linR)), g: clamp01(toSrgb(linG)), b: clamp01(toSrgb(linB)), alpha: alpha };
 }
 
