@@ -1,0 +1,66 @@
+@import '../js/studio/styles/studio.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/noto-sans';
+@import '@fontsource/roboto/latin-400.css';
+@import '@fontsource/roboto/latin-500.css';
+@import '@fontsource/roboto/latin-700.css';
+@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/nunito-sans';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/raleway';
+@import '@fontsource-variable/public-sans';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/noto-serif';
+@import '@fontsource-variable/roboto-slab';
+@import '@fontsource-variable/merriweather';
+@import '@fontsource-variable/lora';
+@import '@fontsource-variable/playfair-display';
+@source "../js";
+
+:root {
+    --font-inter: 'Inter Variable';
+    --font-noto-sans: 'Noto Sans Variable';
+    --font-roboto: 'Roboto';
+    --font-outfit: 'Outfit Variable';
+    --font-dm-sans: 'Dm Sans Variable';
+    --font-nunito-sans: 'Nunito Sans Variable';
+    --font-figtree: 'Figtree Variable';
+    --font-raleway: 'Raleway Variable';
+    --font-public-sans: 'Public Sans Variable';
+    --font-jetbrains-mono: 'Jetbrains Mono Variable';
+    --font-noto-serif: 'Noto Serif Variable';
+    --font-roboto-slab: 'Roboto Slab Variable';
+    --font-merriweather: 'Merriweather Variable';
+    --font-lora: 'Lora Variable';
+    --font-playfair-display: 'Playfair Display Variable';
+}
+
+@font-face {
+    font-family: Geist;
+    src: url('../fonts/Geist-Variable.woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Geist Mono';
+    src: url('../fonts/GeistMono-Variable.woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Geist Pixel Square';
+    src: url('../fonts/GeistPixel-Square.woff2');
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Geist Serif';
+    src: url('../fonts/GeistSerif-Regular.woff2');
+    font-display: swap;
+}
+:root {
+    --font-geist: Geist;
+    --font-geist-mono: 'Geist Mono';
+    --font-geist-serif: 'Geist Serif';
+    --font-geist-pixel-square: 'Geist Pixel Square';
+}

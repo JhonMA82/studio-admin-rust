@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-mode="light" data-theme-preset="default" data-font="geist" data-content-layout="centered" data-navbar-style="sticky" data-sidebar-variant="sidebar" data-sidebar-collapsible="icon">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="icon" href="/favicon.ico">
+        {{ vite_react_refresh() }}
+        {{ vite("resources/js/app.tsx", "resources/js/pages/" ~ page.component ~ ".tsx") }}
+        {{ inertia_head }}
+    </head>
+    <body class="antialiased">
+        {{ inertia }}
+    </body>
+</html>
