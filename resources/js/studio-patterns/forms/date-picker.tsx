@@ -1,4 +1,5 @@
 
+import { useId } from "react";
 import { Input } from "@/studio/components/ui/input";
 import { FormField } from "./form-field";
 
@@ -15,9 +16,11 @@ export interface DatePickerProps {
 }
 
 export function DatePicker(props: DatePickerProps) {
+  const generatedId = useId().replace(/:/g, "");
+  const inputId = props.id || generatedId;
   const input = (
     <Input
-      id={props.id}
+      id={inputId}
       type="date"
       value={props.value}
       min={props.min}
@@ -28,5 +31,5 @@ export function DatePicker(props: DatePickerProps) {
     />
   );
   if (!props.label) return input;
-  return <FormField id={props.id} label={props.label} error={props.error} required={props.required}>{input}</FormField>;
+  return <FormField id={inputId} label={props.label} error={props.error} required={props.required}>{input}</FormField>;
 }

@@ -101,7 +101,7 @@ export function LayoutControls() {
                         <div className="space-y-1">
                             <Label className="text-xs font-medium">Theme Preset</Label>
                             <Select value={themePreset} onValueChange={onThemePresetChange}>
-                                <SelectTrigger size="sm" className="w-full text-xs">
+                                <SelectTrigger size="sm" aria-label="Theme preset" className="w-full text-xs">
                                     <SelectValue placeholder="Preset" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -128,7 +128,7 @@ export function LayoutControls() {
                         <div className="space-y-1">
                             <Label className="text-xs font-medium">Fonts</Label>
                             <Select value={font} onValueChange={onFontChange}>
-                                <SelectTrigger size="sm" className="w-full text-xs">
+                                <SelectTrigger size="sm" aria-label="Font" className="w-full text-xs">
                                     <SelectValue placeholder="Select font" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -272,7 +272,7 @@ export function LayoutControls() {
                                     setPreference('layout', value as LayoutId);
                                 }}
                             >
-                                <SelectTrigger size="sm" className="w-full text-xs"><SelectValue className="items-center" placeholder="Layout" /></SelectTrigger>
+                                <SelectTrigger size="sm" aria-label="Layout" className="w-full text-xs"><SelectValue className="items-center" placeholder="Layout" /></SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
                                         {['classic', 'floating', 'inset', 'rail', 'topnav', 'hybrid', 'double'].map((mode) => (

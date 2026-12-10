@@ -366,16 +366,18 @@ export function ThemeStudio() {
     const shown = raw || effective[token] || "";
     return (
       <div key={token} className="flex items-center gap-2">
-        <span className="w-44 shrink-0 truncate text-sm" title={token}>--{token}</span>
+        <Label htmlFor={"token-" + token} className="w-44 shrink-0 truncate text-sm" title={token}>--{token}</Label>
         <Input
           type="color"
           data-testid={"color-" + token}
+          aria-label={token + " color"}
           className="h-8 w-14 shrink-0 p-0.5"
           value={colorToHex(shown)}
           disabled={!draft}
           onChange={function (e) { setToken(token, e.target.value); }}
         />
         <Input
+          id={"token-" + token}
           data-testid={"token-" + token}
           className="min-w-0 flex-1"
           value={shown}
@@ -421,7 +423,7 @@ export function ThemeStudio() {
                   return (
                     <Button key={p.value} type="button" variant={selectedId === p.value ? "secondary" : "ghost"} className="justify-start" data-testid={"theme-item-" + p.value} onClick={function () { setSelectedId(p.value); }}>
                       <span className="size-3 rounded-sm border" style={{ backgroundColor: p.primary.light }} />
-                      {p.label} <span className="text-muted-foreground text-xs">builtin</span>
+                      {p.label} <span className="text-foreground/70 text-xs">builtin</span>
                     </Button>
                   );
                 })}
@@ -429,7 +431,7 @@ export function ThemeStudio() {
                   return (
                     <Button key={t.id} type="button" variant={selectedId === t.id ? "secondary" : "ghost"} className="justify-start" data-testid={"theme-item-" + t.id} onClick={function () { setSelectedId(t.id); }}>
                       <span className="size-3 rounded-sm border" style={{ backgroundColor: t.tokens.light.primary || "#888888" }} />
-                      {t.name} <span className="text-muted-foreground text-xs">{t.id}</span>
+                      {t.name} <span className="text-foreground/70 text-xs">{t.id}</span>
                     </Button>
                   );
                 })}
@@ -451,7 +453,7 @@ export function ThemeStudio() {
               <CardDescription>JSON v1, CSS :root/.dark (compatible Tweakcn) y mapas planos (estilo Inspectcn). Se rechazan URLs, @import y scripts.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              <Input type="file" accept=".json,.css,text/css,application/json" data-testid="input-import-file" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) void handleImportFile(f); }} />
+              <Input type="file" accept=".json,.css,text/css,application/json" aria-label="Import theme file" data-testid="input-import-file" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) void handleImportFile(f); }} />
               <div className="flex gap-2">
                 <Button type="button" variant="outline" data-testid="btn-export-json" onClick={function () { const s = exportState(); if (s) downloadFile(s.id + ".json", serializeTheme(s), "application/json"); }}>Export JSON</Button>
                 <Button type="button" variant="outline" data-testid="btn-export-css" onClick={function () { const s = exportState(); if (s) downloadFile(s.id + ".css", exportThemeCss(s), "text/css"); }}>Export CSS</Button>
@@ -483,25 +485,25 @@ export function ThemeStudio() {
             <CardContent className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label>Fuente</Label>
-                <NativeSelect data-testid="select-font" value={draftFont} onChange={function (e) { setDraftFont(e.target.value); }}>
+                <NativeSelect aria-label="Font" data-testid="select-font" value={draftFont} onChange={function (e) { setDraftFont(e.target.value); }}>
                   {FONT_DEFINITIONS.map(function (f) { return <NativeSelectOption key={f.id} value={f.id}>{f.label}</NativeSelectOption>; })}
                 </NativeSelect>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Densidad</Label>
-                <NativeSelect data-testid="select-density" value={draftDensity} onChange={function (e) { setDraftDensity(e.target.value); }}>
+                <NativeSelect aria-label="Density" data-testid="select-density" value={draftDensity} onChange={function (e) { setDraftDensity(e.target.value); }}>
                   {DENSITY_VALUES.map(function (d) { return <NativeSelectOption key={d} value={d}>{d}</NativeSelectOption>; })}
                 </NativeSelect>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Layout</Label>
-                <NativeSelect data-testid="select-layout" value={draftLayout} onChange={function (e) { setDraftLayout(e.target.value); }}>
+                <NativeSelect aria-label="Layout" data-testid="select-layout" value={draftLayout} onChange={function (e) { setDraftLayout(e.target.value); }}>
                   {LAYOUT_MODE_VALUES.map(function (l) { return <NativeSelectOption key={l} value={l}>{l}</NativeSelectOption>; })}
                 </NativeSelect>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Fuente de encabezados</Label>
-                <NativeSelect data-testid="select-font-heading" value={draft ? (draft.tokens.shared["font-heading"] || "") : ""} disabled={!draft} onChange={function (e) { setSharedToken("font-heading", e.target.value); }}>
+                <NativeSelect aria-label="Heading font" data-testid="select-font-heading" value={draft ? (draft.tokens.shared["font-heading"] || "") : ""} disabled={!draft} onChange={function (e) { setSharedToken("font-heading", e.target.value); }}>
                   <NativeSelectOption value="">Automática (sans)</NativeSelectOption>
                   {FONT_DEFINITIONS.map(function (f) { return <NativeSelectOption key={f.id} value={"var(" + f.variable + ")"}>{f.label}</NativeSelectOption>; })}
                 </NativeSelect>
@@ -521,14 +523,14 @@ export function ThemeStudio() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label>Logo claro / oscuro / reducido y favicon (máx ~220 KB)</Label>
-                <Input type="file" accept="image/*" data-testid="branding-logo-light" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("logoLight", f); }} />
-                <Input type="file" accept="image/*" data-testid="branding-logo-dark" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("logoDark", f); }} />
-                <Input type="file" accept="image/*" data-testid="branding-logo-reduced" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("logoReduced", f); }} />
-                <Input type="file" accept="image/*" data-testid="branding-favicon" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("favicon", f); }} />
+                <Input type="file" accept="image/*" aria-label="Logo light" data-testid="branding-logo-light" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("logoLight", f); }} />
+                <Input type="file" accept="image/*" aria-label="Logo dark" data-testid="branding-logo-dark" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("logoDark", f); }} />
+                <Input type="file" accept="image/*" aria-label="Logo reduced" data-testid="branding-logo-reduced" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("logoReduced", f); }} />
+                <Input type="file" accept="image/*" aria-label="Favicon" data-testid="branding-favicon" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) handleBrandingFile("favicon", f); }} />
               </div>
               <div className="flex items-center gap-2">
-                <Input type="color" className="h-8 w-14 p-0.5" data-testid="branding-primary-color" value={colorToHex(branding.primaryColor)} onChange={function (e) { setBranding(function (p) { return { ...p, primaryColor: e.target.value }; }); }} />
-                <Input data-testid="branding-primary-text" value={branding.primaryColor || ""} placeholder="#123456" onChange={function (e) { setBranding(function (p) { return { ...p, primaryColor: e.target.value }; }); }} />
+                <Input type="color" aria-label="Institutional primary color" className="h-8 w-14 p-0.5" data-testid="branding-primary-color" value={colorToHex(branding.primaryColor)} onChange={function (e) { setBranding(function (p) { return { ...p, primaryColor: e.target.value }; }); }} />
+                <Input aria-label="Institutional primary color value" data-testid="branding-primary-text" value={branding.primaryColor || ""} placeholder="#123456" onChange={function (e) { setBranding(function (p) { return { ...p, primaryColor: e.target.value }; }); }} />
                 <label className="flex items-center gap-1.5 text-sm">
                   <input type="checkbox" data-testid="branding-use-primary" checked={!!branding.usePrimaryColor} onChange={function (e) { setBranding(function (p) { return { ...p, usePrimaryColor: e.target.checked }; }); }} />
                   Usar como primario
@@ -582,7 +584,7 @@ export function ThemeStudio() {
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label>Fuente monoespaciada</Label>
-                  <NativeSelect data-testid="select-font-mono" value={draft ? (draft.tokens.shared["font-mono"] || "") : ""} disabled={!draft} onChange={function (e) { setSharedToken("font-mono", e.target.value); }}>
+                  <NativeSelect aria-label="Mono font" data-testid="select-font-mono" value={draft ? (draft.tokens.shared["font-mono"] || "") : ""} disabled={!draft} onChange={function (e) { setSharedToken("font-mono", e.target.value); }}>
                     <NativeSelectOption value="">Automática (mono)</NativeSelectOption>
                     {FONT_DEFINITIONS.map(function (f) { return <NativeSelectOption key={f.id} value={"var(" + f.variable + ")"}>{f.label}</NativeSelectOption>; })}
                   </NativeSelect>
@@ -605,7 +607,7 @@ export function ThemeStudio() {
                     <Button type="button" variant="secondary">Secondary</Button>
                     <Button type="button" variant="outline">Outline</Button>
                     <Button type="button" variant="ghost">Ghost</Button>
-                    <Button type="button" variant="destructive">Destructive</Button>
+                    <Button type="button" variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Button>
                     <Button type="button" size="sm">Small</Button>
                     <Button type="button" size="lg">Large</Button>
                   </div>
@@ -613,7 +615,7 @@ export function ThemeStudio() {
                     <Badge>Default</Badge>
                     <Badge variant="secondary">Secondary</Badge>
                     <Badge variant="outline">Outline</Badge>
-                    <Badge variant="destructive">Destructive</Badge>
+                    <Badge variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Badge>
                     <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--success)", color: "var(--success-foreground)" }}>Success token</span>
                     <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--warning)", color: "var(--warning-foreground)" }}>Warning token</span>
                     <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--info)", color: "var(--info-foreground)" }}>Info token</span>
@@ -644,7 +646,7 @@ export function ThemeStudio() {
                     <Label htmlFor="preview-input">Nombre</Label>
                     <Input id="preview-input" placeholder="Escribe algo" />
                   </div>
-                  <NativeSelect data-testid="preview-native-select" defaultValue="option-a">
+                  <NativeSelect aria-label="Preview select" data-testid="preview-native-select" defaultValue="option-a">
                     <NativeSelectOption value="option-a">Opción A</NativeSelectOption>
                     <NativeSelectOption value="option-b">Opción B</NativeSelectOption>
                   </NativeSelect>
@@ -659,7 +661,7 @@ export function ThemeStudio() {
                   <Alert variant="success"><AlertTitle>Éxito</AlertTitle><AlertDescription>Operación completada.</AlertDescription></Alert>
                   <Alert variant="warning"><AlertTitle>Aviso</AlertTitle><AlertDescription>Revisa los datos.</AlertDescription></Alert>
                   <Alert variant="info"><AlertTitle>Información</AlertTitle><AlertDescription>Detalle útil.</AlertDescription></Alert>
-                  <Alert variant="destructive"><AlertTitle>Error</AlertTitle><AlertDescription>No se pudo guardar.</AlertDescription></Alert>
+                  <Alert variant="destructive"><AlertTitle>Error</AlertTitle><AlertDescription><span className="text-foreground">No se pudo guardar.</span></AlertDescription></Alert>
                 </CardContent>
               </Card>
 
@@ -673,7 +675,7 @@ export function ThemeStudio() {
                       <TableRow><TableCell>Globex</TableCell><TableCell>Pendiente</TableCell><TableCell>$128</TableCell></TableRow>
                     </TableBody>
                   </Table>
-                  <div className="flex h-24 items-end gap-2" aria-label="Grafica de ejemplo">
+                  <div className="flex h-24 items-end gap-2" role="img" aria-label="Grafica de ejemplo">
                     <div className="w-8 rounded-t" style={{ height: "45%", backgroundColor: "var(--chart-1)" }} />
                     <div className="w-8 rounded-t" style={{ height: "70%", backgroundColor: "var(--chart-2)" }} />
                     <div className="w-8 rounded-t" style={{ height: "55%", backgroundColor: "var(--chart-3)" }} />

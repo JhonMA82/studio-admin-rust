@@ -91,9 +91,9 @@ export const DEFAULT_TOKENS_LIGHT: Record<string, string> = {
   "sidebar-primary": "oklch(0.205 0 0)", "sidebar-primary-foreground": "oklch(0.985 0 0)",
   "sidebar-accent": "oklch(0.97 0 0)", "sidebar-accent-foreground": "oklch(0.205 0 0)",
   "sidebar-border": "oklch(0.922 0 0)", "sidebar-ring": "oklch(0.708 0 0)",
-  success: "oklch(0.596 0.145 163.293)", "success-foreground": "oklch(0.985 0 0)",
+  success: "oklch(0.45 0.13 163.293)", "success-foreground": "oklch(0.985 0 0)",
   warning: "oklch(0.828 0.189 84.429)", "warning-foreground": "oklch(0.21 0.034 264.665)",
-  info: "oklch(0.588 0.158 241.966)", "info-foreground": "oklch(0.985 0 0)",
+  info: "oklch(0.45 0.14 241.966)", "info-foreground": "oklch(0.985 0 0)",
   radius: "0.625rem",
 };
 

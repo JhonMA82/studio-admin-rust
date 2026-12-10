@@ -28,6 +28,7 @@ export function MultiSelect(props: MultiSelectProps) {
         aria-expanded={open}
         aria-haspopup="listbox"
         disabled={props.disabled}
+        aria-label={props.placeholder || "Select"}
         data-testid={props.testId || "multi-select"}
         className="border-input bg-transparent hover:bg-accent flex min-h-8 w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1 text-sm disabled:opacity-50"
         onClick={function () { setOpen(!open); }}

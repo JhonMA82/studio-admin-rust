@@ -74,7 +74,7 @@ export default function Page() {
                 cell: function ({ row }) {
                     if (row.original.status === 'active') return <Badge>Active</Badge>;
                     if (row.original.status === 'trial') return <Badge variant="secondary">Trial</Badge>;
-                    return <Badge variant="destructive">Churned</Badge>;
+                    return <Badge variant="outline" className="border-[var(--destructive)]/50 bg-[var(--destructive)]/10 text-foreground">Churned</Badge>;
                 },
             },
             { accessorKey: 'created_at', header: 'Created' },
@@ -178,7 +178,7 @@ export default function Page() {
                     </DialogHeader>
                     {detail ? (
                         <div className="flex flex-col gap-3" data-testid="customer-detail">
-                            <div className="flex items-center justify-between"><span className="text-muted-foreground text-sm">Status</span>{detail.status === 'active' ? <Badge>Active</Badge> : detail.status === 'trial' ? <Badge variant="secondary">Trial</Badge> : <Badge variant="destructive">Churned</Badge>}</div>
+                            <div className="flex items-center justify-between"><span className="text-muted-foreground text-sm">Status</span>{detail.status === 'active' ? <Badge>Active</Badge> : detail.status === 'trial' ? <Badge variant="secondary">Trial</Badge> : <Badge variant="outline" className="border-[var(--destructive)]/50 bg-[var(--destructive)]/10 text-foreground">Churned</Badge>}</div>
                             <div className="flex items-center justify-between"><span className="text-muted-foreground text-sm">Email</span><span>{detail.email}</span></div>
                             <div className="flex items-center justify-between"><span className="text-muted-foreground text-sm">Company</span><span>{detail.company}</span></div>
                             <div className="flex items-center justify-between"><span className="text-muted-foreground text-sm">Created</span><span>{detail.created_at}</span></div>

@@ -13,7 +13,7 @@ export function ErrorState(props: ErrorStateProps) {
     <Alert variant="destructive" data-testid="error-state">
       <AlertTitle>{props.title || "Something went wrong"}</AlertTitle>
       <AlertDescription className="flex flex-col gap-2">
-        <span>{props.description}</span>
+        <span className="text-foreground">{props.description}</span>
         {props.onRetry ? (
           <span>
             <Button type="button" size="sm" variant="outline" onClick={props.onRetry}>Try again</Button>

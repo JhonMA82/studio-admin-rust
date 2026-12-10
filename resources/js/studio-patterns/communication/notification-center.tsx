@@ -65,7 +65,7 @@ export function NotificationCenter(props: NotificationCenterProps) {
       <Button type="button" variant="outline" size="icon" aria-label="Notifications" data-testid="notification-center-button" onClick={function () { setOpen(!open); }}>
         <Bell className="size-4" />
         {unread > 0 ? (
-          <span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full text-[10px]" role="status">
+          <span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full text-[10px]" aria-hidden="true">
             {unread}
           </span>
         ) : null}

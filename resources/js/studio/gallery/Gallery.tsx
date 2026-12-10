@@ -156,7 +156,7 @@ export function Gallery() {
         </DashboardGrid>
         <div className="grid gap-4 lg:grid-cols-2">
           <ChartContainer title="Weekly volume" description="Bars consume chart tokens" action={<DatePeriodSelector value={period} onChange={setPeriod} />}>
-            <div className="flex h-36 items-end gap-2" aria-label="Example chart">
+            <div className="flex h-36 items-end gap-2" role="img" aria-label="Example chart">
               <div className="flex-1 rounded-t" style={{ height: "40%", backgroundColor: "var(--chart-1)" }} />
               <div className="flex-1 rounded-t" style={{ height: "65%", backgroundColor: "var(--chart-2)" }} />
               <div className="flex-1 rounded-t" style={{ height: "50%", backgroundColor: "var(--chart-3)" }} />

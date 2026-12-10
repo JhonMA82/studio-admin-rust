@@ -32,6 +32,7 @@ export function SearchableSelect(props: SearchableSelectProps) {
         aria-expanded={open}
         aria-haspopup="listbox"
         disabled={props.disabled}
+        aria-label={props.placeholder || (selected ? selected.label : "Select")}
         data-testid={props.testId || "searchable-select"}
         className="border-input bg-transparent hover:bg-accent flex h-8 w-full items-center justify-between gap-2 rounded-lg border px-2.5 text-sm disabled:opacity-50"
         onClick={function () { setOpen(!open); }}

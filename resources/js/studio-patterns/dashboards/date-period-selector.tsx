@@ -24,7 +24,7 @@ export interface DatePeriodSelectorProps {
 export function DatePeriodSelector(props: DatePeriodSelectorProps) {
   const options = props.options || DEFAULT_PERIOD_OPTIONS;
   return (
-    <NativeSelect data-testid={props.testId || "date-period-selector"} value={props.value} disabled={props.disabled} onChange={function (e) { props.onChange(e.target.value); }}>
+    <NativeSelect aria-label="Date period" data-testid={props.testId || "date-period-selector"} value={props.value} disabled={props.disabled} onChange={function (e) { props.onChange(e.target.value); }}>
       {options.map(function (opt) { return <NativeSelectOption key={opt.value} value={opt.value}>{opt.label}</NativeSelectOption>; })}
     </NativeSelect>
   );
