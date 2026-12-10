@@ -62,12 +62,10 @@ export function NotificationCenter(props: NotificationCenterProps) {
   }
   return (
     <div className="relative">
-      <Button type="button" variant="outline" size="icon" aria-label="Notifications" data-testid="notification-center-button" onClick={function () { setOpen(!open); }}>
+      <Button type="button" variant="outline" size="icon" aria-label={unread > 0 ? "Notifications, " + unread + " unread" : "Notifications"} data-testid="notification-center-button" onClick={function () { setOpen(!open); }}>
         <Bell className="size-4" />
         {unread > 0 ? (
-          <span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full text-[10px]" aria-hidden="true">
-            {unread}
-          </span>
+          <span className="bg-destructive absolute -top-1 -right-1 size-2.5 rounded-full" aria-hidden="true" />
         ) : null}
       </Button>
       {panel}
