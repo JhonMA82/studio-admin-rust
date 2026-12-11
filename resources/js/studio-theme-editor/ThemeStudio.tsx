@@ -232,7 +232,7 @@ function ThemePreview({ mode, density, motion, style }: {
               <Card>
                 <CardHeader><CardTitle>Navegación</CardTitle></CardHeader>
                 <CardContent>
-                  <ResponsiveNavigation label="Preview navigation" items={[{ id: "ov", label: "Overview", url: "/dashboard/default", active: true }, { id: "cu", label: "Customers", url: "/dashboard/customers" }, { id: "ts", label: "Theme Studio", url: "/dashboard/theme-studio" }, { id: "ga", label: "Gallery", url: "/dashboard/gallery" }]} />
+                  <ResponsiveNavigation label="Preview navigation" items={[{ id: "ov", label: "Overview", url: "/dashboard/default", active: true }, { id: "cu", label: "Customers", url: "/dashboard/customers" }, { id: "ts", label: "Theme Studio", url: "/dashboard/theme-studio" }]} />
                 </CardContent>
               </Card>
               <EmptyState title="No customers yet" description="Estado vacío de ejemplo en la vista previa." />

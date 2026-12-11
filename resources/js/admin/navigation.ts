@@ -3,12 +3,7 @@ import { sidebarItems, type NavGroup, type NavMainItem } from '@/studio/navigati
 
 const IMPLEMENTED = new Set([
     '/dashboard/default',
-    '/dashboard/crm',
-    '/dashboard/finance',
-    '/dashboard/users',
-    '/dashboard/profile',
     '/dashboard/theme-studio',
-    '/dashboard/gallery',
     '/dashboard/customers',
     '/auth/v1/login',
 ]);

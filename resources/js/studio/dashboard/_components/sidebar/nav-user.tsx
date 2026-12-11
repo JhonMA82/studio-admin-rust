@@ -65,16 +65,8 @@ export function NavUser({
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
-                            <DropdownMenuItem asChild>
-                                <Link href="/dashboard/profile">
-                                    <CircleUser /> Account
-                                </Link>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem asChild>
-                                <Link href="/dashboard/notifications">
-                                    <MessageSquareDot /> Notifications
-                                </Link>
-                            </DropdownMenuItem>
+                            
+                            
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
