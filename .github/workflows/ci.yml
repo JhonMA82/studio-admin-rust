@@ -21,3 +21,7 @@ jobs:
       - run: npm run types:check
       - run: npm run build
       - run: cargo build
+      - run: cargo test --locked
+        env:
+          DB_CONNECTION: sqlite
+          DATABASE_URL: 'sqlite::memory:'

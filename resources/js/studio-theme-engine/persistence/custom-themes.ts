@@ -1,6 +1,6 @@
 
 import { registerCustomThemeId, unregisterCustomThemeId, type ThemeDefinition } from "../contracts/themes";
-import { validateThemeDefinition } from "../validation/theme-definition";
+import { parseStoredThemes, validateThemeDefinition } from "../validation/theme-definition";
 import { defaultStorage, type StorageLike } from "./adapters";
 
 export const CUSTOM_THEMES_KEY = "studio:themes";
@@ -11,18 +11,8 @@ export function loadCustomThemesSync(storage?: StorageLike | null): ThemeDefinit
   if (!store) return [];
   let raw: string | null = null;
   try { raw = store.getItem(CUSTOM_THEMES_KEY); } catch { return []; }
-  if (!raw) return [];
-  let parsed: unknown = null;
-  try { parsed = JSON.parse(raw); } catch { return []; }
-  if (!Array.isArray(parsed)) return [];
-  const out: ThemeDefinition[] = [];
-  for (const item of parsed.slice(0, MAX_CUSTOM_THEMES)) {
-    const checked = validateThemeDefinition(item);
-    if (checked.value) {
-      out.push(checked.value);
-      registerCustomThemeId(checked.value.id);
-    }
-  }
+  const out = parseStoredThemes(raw, MAX_CUSTOM_THEMES);
+  for (const theme of out) registerCustomThemeId(theme.id);
   return out;
 }
 
@@ -43,8 +33,8 @@ export function upsertCustomTheme(theme: ThemeDefinition, storage?: StorageLike 
   if (!checked.value) throw new Error("Invalid theme: " + checked.issues.join("; "));
   const def = checked.value;
   const existing = loadCustomThemesSync(storage).filter(function (t) { return t.id !== def.id; });
-  const next = existing.concat([checked.value]).slice(0, MAX_CUSTOM_THEMES);
-  if (next.length === 0 && existing.length > 0) throw new Error("Custom theme limit reached");
+  if (existing.length >= MAX_CUSTOM_THEMES) throw new Error("Custom theme limit reached");
+  const next = existing.concat([def]);
   saveCustomThemes(next, storage);
   return next;
 }

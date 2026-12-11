@@ -1,6 +1,6 @@
 
 import { PREFERENCE_REGISTRY, type PreferenceKey, type PreferenceValueMap } from "../contracts/preferences";
-import type { ResolvedThemeMode, ThemeDefinition, ThemeMode } from "../contracts/themes";
+import { THEME_TOKEN_NAMES, type ResolvedThemeMode, type ThemeDefinition, type ThemeMode } from "../contracts/themes";
 import { findCustomTheme } from "../persistence/custom-themes";
 import { applyBranding, loadBrandingSync } from "../branding/branding";
 
@@ -50,6 +50,13 @@ const appliedCustomTokenProps: Set<string> = new Set<string>();
 export function applyCustomThemeTokens(theme: ThemeDefinition | null, mode: ResolvedThemeMode): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
+  const bootTokens = root.getAttribute("data-studio-boot-tokens");
+  if (bootTokens !== null) {
+    for (const name of THEME_TOKEN_NAMES) {
+      if (bootTokens.split(" ").includes(name)) appliedCustomTokenProps.add(name);
+    }
+    root.removeAttribute("data-studio-boot-tokens");
+  }
   for (const name of Array.from(appliedCustomTokenProps)) {
     root.style.removeProperty("--" + name);
     appliedCustomTokenProps.delete(name);
