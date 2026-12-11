@@ -4,16 +4,16 @@
 import { useEffect, useId, useMemo, useState, useRef } from "react";
 import { Redo2, Undo2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Alert, AlertDescription, AlertTitle } from "@/studio/components/ui/alert";
+import { Badge } from "@/studio/components/ui/badge";
+import { Button } from "@/studio/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/studio/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/studio/components/ui/dialog";
+import { Input } from "@/studio/components/ui/input";
+import { Label } from "@/studio/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/studio/components/ui/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/studio/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/studio/components/ui/tooltip";
 import { FONT_DEFINITIONS } from "@/studio-theme-engine/contracts/fonts";
 import { EmptyState, ResponsiveNavigation } from "@/studio-patterns";
 import { DENSITY_VALUES, LAYOUT_MODE_VALUES } from "@/studio-theme-engine/contracts/layout";
@@ -167,7 +167,7 @@ function ThemePreview({ mode, density, motion, style }: {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Dialog>
-                      <DialogTrigger render={<Button type="button" variant="outline" />}>Abrir diálogo</DialogTrigger>
+                      <DialogTrigger asChild><Button type="button" variant="outline">Abrir diálogo</Button></DialogTrigger>
                       <DialogContent portalContainer={container}>
                         <DialogHeader>
                           <DialogTitle>Diálogo de vista previa</DialogTitle>
@@ -177,7 +177,7 @@ function ThemePreview({ mode, density, motion, style }: {
                       </DialogContent>
                     </Dialog>
                     <Tooltip>
-                      <TooltipTrigger render={<Button type="button" variant="outline" />}>Tooltip</TooltipTrigger>
+                      <TooltipTrigger asChild><Button type="button" variant="outline">Tooltip</Button></TooltipTrigger>
                       <TooltipContent portalContainer={container}>Texto de ayuda</TooltipContent>
                     </Tooltip>
                   </div>
