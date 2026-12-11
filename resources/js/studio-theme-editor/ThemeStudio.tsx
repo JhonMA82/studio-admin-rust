@@ -1,29 +1,32 @@
 
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, useRef } from "react";
 import { Redo2, Undo2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
-import { Alert, AlertDescription, AlertTitle } from "@/studio/components/ui/alert";
-import { Badge } from "@/studio/components/ui/badge";
-import { Button } from "@/studio/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/studio/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/studio/components/ui/dialog";
-import { Input } from "@/studio/components/ui/input";
-import { Label } from "@/studio/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/studio/components/ui/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/studio/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/studio/components/ui/tooltip";
-import { FONT_DEFINITIONS } from "@/studio-theme-engine/contracts/fonts";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { FONT_DEFINITIONS } from "../../packages/theme-engine/src/contracts/fonts";
 import { EmptyState, ResponsiveNavigation } from "@/studio-patterns";
-import { DENSITY_VALUES, LAYOUT_MODE_VALUES } from "@/studio-theme-engine/contracts/layout";
-import { DEFAULT_TOKENS_DARK, DEFAULT_TOKENS_LIGHT, NUMERIC_TOKENS, THEME_PRESET_OPTIONS, THEME_TOKEN_NAMES, type ThemeDefinition, type ThemeTokenName } from "@/studio-theme-engine/contracts/themes";
-import { usePreferencesStore } from "@/studio-theme-engine/react/provider";
-import { applyActiveTheme, applyCustomThemeTokens } from "@/studio-theme-engine/runtime/apply";
-import { loadCustomThemesSync, removeCustomTheme, upsertCustomTheme } from "@/studio-theme-engine/persistence/custom-themes";
-import { exportThemeCss, parseThemeCssImport, parseThemeJsonImport, serializeTheme } from "@/studio-theme-engine/io/theme-io";
-import { checkContrast, parseColor } from "@/studio-theme-engine/accessibility/contrast";
-import { applyBranding, loadBrandingSync, saveBranding, type BrandingConfig } from "@/studio-theme-engine/branding/branding";
+import { DENSITY_VALUES, LAYOUT_MODE_VALUES } from "../../packages/theme-engine/src/contracts/layout";
+import { DEFAULT_TOKENS_DARK, DEFAULT_TOKENS_LIGHT, NUMERIC_TOKENS, THEME_PRESET_OPTIONS, THEME_TOKEN_NAMES, type ThemeDefinition, type ThemeTokenName } from "../../packages/theme-engine/src/contracts/themes";
+import { usePreferencesStore } from "../../packages/theme-engine/src/react/provider";
+import { applyActiveTheme, applyCustomThemeTokens } from "../../packages/theme-engine/src/runtime/apply";
+import { loadCustomThemesSync, removeCustomTheme, upsertCustomTheme } from "../../packages/theme-engine/src/persistence/custom-themes";
+import { exportThemeCss, parseThemeCssImport, parseThemeJsonImport, serializeTheme } from "../../packages/theme-engine/src/io/theme-io";
+import { checkContrast, parseColor } from "../../packages/theme-engine/src/accessibility/contrast";
+import { applyBranding, loadBrandingSync, saveBranding, type BrandingConfig } from "../../packages/theme-engine/src/branding/branding";
+import { validateThemeDefinition } from "../../packages/theme-engine/src/validation/theme-definition";
+import { parseDesignProfileJson, serializeDesignProfile } from "../../packages/theme-engine/src/validation/profiles";
+import type { DesignProfile } from "../../packages/theme-engine/src/contracts/profiles";
 
 type Mode = "light" | "dark";
 
@@ -164,7 +167,7 @@ function ThemePreview({ mode, density, motion, style }: {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Dialog>
-                      <DialogTrigger asChild><Button type="button" variant="outline">Abrir diálogo</Button></DialogTrigger>
+                      <DialogTrigger render={<Button type="button" variant="outline" />}>Abrir diálogo</DialogTrigger>
                       <DialogContent portalContainer={container}>
                         <DialogHeader>
                           <DialogTitle>Diálogo de vista previa</DialogTitle>
@@ -174,7 +177,7 @@ function ThemePreview({ mode, density, motion, style }: {
                       </DialogContent>
                     </Dialog>
                     <Tooltip>
-                      <TooltipTrigger asChild><Button type="button" variant="outline">Tooltip</Button></TooltipTrigger>
+                      <TooltipTrigger render={<Button type="button" variant="outline" />}>Tooltip</TooltipTrigger>
                       <TooltipContent portalContainer={container}>Texto de ayuda</TooltipContent>
                     </Tooltip>
                   </div>
@@ -238,33 +241,71 @@ function ThemePreview({ mode, density, motion, style }: {
     );
   }
 
+const DRAFT_STORAGE_KEY = "studio:theme-studio-draft-v1";
+type EditorLevel = "simple" | "advanced" | "expert";
+interface PersistedEditorDraft {
+  draft: ThemeDefinition | null; savedSnapshot: string; selectedId: string | null;
+  font: string | null; density: string | null; layout: string | null;
+  mode: string | null; motion: string | null;
+  branding: BrandingConfig; applyToApp: boolean; level: EditorLevel;
+}
+function readPersistedEditorDraft(): PersistedEditorDraft | null {
+  try {
+    if (typeof window === "undefined") return null;
+    const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedEditorDraft>;
+    let draft: ThemeDefinition | null = null;
+    if (parsed.draft) {
+      const checked = validateThemeDefinition(parsed.draft);
+      draft = checked.value;
+    }
+    const level: EditorLevel = parsed.level === "simple" || parsed.level === "expert" ? parsed.level : "advanced";
+    return {
+      draft,
+      savedSnapshot: typeof parsed.savedSnapshot === "string" ? parsed.savedSnapshot : "",
+      selectedId: typeof parsed.selectedId === "string" ? parsed.selectedId : null,
+      font: typeof parsed.font === "string" ? parsed.font : null,
+      density: typeof parsed.density === "string" ? parsed.density : null,
+      layout: typeof parsed.layout === "string" ? parsed.layout : null,
+      mode: typeof parsed.mode === "string" ? parsed.mode : null,
+      motion: typeof parsed.motion === "string" ? parsed.motion : null,
+      branding: parsed.branding && typeof parsed.branding === "object" ? parsed.branding : { name: "" },
+      applyToApp: parsed.applyToApp === true,
+      level,
+    };
+  } catch { return null; }
+}
 export function ThemeStudio() {
   const prefs = usePreferencesStore(useShallow(function (s) {
     return { values: s.values, resolved: s.resolvedThemeMode, setPreference: s.setPreference };
   }));
   const [customs, setCustoms] = useState<ThemeDefinition[]>([]);
-  const [selectedIdOverride, setSelectedId] = useState<string | null>(null);
+  const [persistedDraft] = useState<PersistedEditorDraft | null>(readPersistedEditorDraft);
+  const hydratedForRef = useRef<string | null>(null);
+  const [selectedIdOverride, setSelectedId] = useState<string | null>(function () { return persistedDraft?.selectedId ?? null; });
   const selectedId = selectedIdOverride ?? prefs.values.theme_preset;
-  const [draft, setDraft] = useState<ThemeDefinition | null>(null);
-  const [savedSnapshot, setSavedSnapshot] = useState<string>("");
+  const [draft, setDraft] = useState<ThemeDefinition | null>(function () { return persistedDraft?.draft ? cloneDef(persistedDraft.draft) : null; });
+  const [savedSnapshot, setSavedSnapshot] = useState<string>(function () { return persistedDraft?.savedSnapshot ?? ""; });
   const [previewMode, setPreviewMode] = useState<string>("light");
   const contrastMode: Mode = previewMode === "dark" ? "dark" : "light";
-  const [applyToApp, setApplyToApp] = useState(false);
-  const [draftFontOverride, setDraftFont] = useState<string | null>(null);
+  const [applyToApp, setApplyToApp] = useState(function () { return persistedDraft?.applyToApp ?? false; });
+  const [level, setLevel] = useState<EditorLevel>(function () { return persistedDraft?.level ?? "advanced"; });
+  const [draftFontOverride, setDraftFont] = useState<string | null>(function () { return persistedDraft?.font ?? null; });
   const draftFont = draftFontOverride ?? prefs.values.font;
-  const [draftDensityOverride, setDraftDensity] = useState<string | null>(null);
+  const [draftDensityOverride, setDraftDensity] = useState<string | null>(function () { return persistedDraft?.density ?? null; });
   const draftDensity = draftDensityOverride ?? prefs.values.density;
-  const [draftLayoutOverride, setDraftLayout] = useState<string | null>(null);
+  const [draftLayoutOverride, setDraftLayout] = useState<string | null>(function () { return persistedDraft?.layout ?? null; });
   const draftLayout = draftLayoutOverride ?? prefs.values.layout;
-  const [draftModeOverride, setDraftMode] = useState<string | null>(null);
+  const [draftModeOverride, setDraftMode] = useState<string | null>(function () { return persistedDraft?.mode ?? null; });
   const draftMode = draftModeOverride ?? prefs.values.theme_mode;
-  const [draftMotionOverride, setDraftMotion] = useState<string | null>(null);
+  const [draftMotionOverride, setDraftMotion] = useState<string | null>(function () { return persistedDraft?.motion ?? null; });
   const draftMotion = draftMotionOverride ?? prefs.values.motion;
   const [past, setPast] = useState<string[]>([]);
   const [future, setFuture] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [branding, setBranding] = useState<BrandingConfig>({ name: "" });
+  const [branding, setBranding] = useState<BrandingConfig>(function () { return persistedDraft?.branding ?? { name: "" }; });
 
   const isCustom = customs.some(function (t) { return t.id === selectedId; });
   const dirty = draft !== null && savedSnapshot !== "" && JSON.stringify(draft) !== savedSnapshot;
@@ -290,9 +331,28 @@ export function ThemeStudio() {
   }, []);
 
   useEffect(function () {
+    if (persistedDraft?.draft && persistedDraft.draft.id === selectedId && hydratedForRef.current !== selectedId) {
+      hydratedForRef.current = selectedId;
+      setDraft(cloneDef(persistedDraft.draft));
+      setSavedSnapshot(persistedDraft.savedSnapshot);
+      return;
+    }
     loadDraftFor(selectedId, customs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, customs]);
+
+  // Unsaved draft survives navigation to other showcase examples (same tab session).
+  useEffect(function () {
+    try {
+      const payload: PersistedEditorDraft = {
+        draft, savedSnapshot, selectedId,
+        font: draftFontOverride, density: draftDensityOverride, layout: draftLayoutOverride,
+        mode: draftModeOverride, motion: draftMotionOverride,
+        branding, applyToApp, level,
+      };
+      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
+    } catch { /* storage unavailable: draft remains in memory only */ }
+  }, [draft, savedSnapshot, selectedId, draftFontOverride, draftDensityOverride, draftLayoutOverride, draftModeOverride, draftMotionOverride, branding, applyToApp, level]);
 
   useEffect(function () {
     if (!applyToApp || !draft) return;
@@ -320,6 +380,11 @@ export function ThemeStudio() {
     return checkContrast(effectiveTokens(draft, contrastMode));
   }, [draft, contrastMode]);
   const contrastFailures = contrastChecks.filter(function (c) { return !c.passesAA; });
+  const visibleTokenGroups = TOKEN_GROUPS.filter(function (g) {
+    if (level === "expert") return true;
+    if (level === "advanced") return g.label !== "Charts" && g.label !== "Aliases";
+    return g.label === "Primary";
+  });
 
   function pushHistory(current: ThemeDefinition) {
     setPast(function (prev) { return prev.concat([JSON.stringify(current)]).slice(-50); });
@@ -506,6 +571,64 @@ export function ThemeStudio() {
     }
   }
 
+  function buildCurrentProfile(): DesignProfile | null {
+    const s = exportState();
+    if (!s) return null;
+    return {
+      schemaVersion: 1,
+      id: s.id + "-profile",
+      name: s.name,
+      appearance: {
+        themeId: s.id,
+        typographyId: draftFont,
+        densityId: draftDensity,
+        layoutId: draftLayout,
+        mode: draftMode,
+        motion: draftMotion,
+      } as unknown as DesignProfile["appearance"],
+      theme: s,
+      branding,
+    };
+  }
+
+  function exportProfile() {
+    const profile = buildCurrentProfile();
+    if (!profile) { setError("No hay un tema para exportar como perfil"); return; }
+    downloadFile(profile.id + ".json", serializeDesignProfile(profile), "application/json");
+  }
+
+  async function handleImportProfile(file: File) {
+    const text = await file.text();
+    const checked = parseDesignProfileJson(text);
+    if (!checked.value) {
+      setError("Design Profile rechazado: " + checked.issues.join("; "));
+      return;
+    }
+    const profile = checked.value;
+    try {
+      if (profile.theme) {
+        upsertCustomTheme(profile.theme);
+        setCustoms(loadCustomThemesSync());
+        setSelectedId(profile.theme.id);
+        setDraft(cloneDef(profile.theme));
+        setSavedSnapshot(JSON.stringify(profile.theme));
+      }
+      if (profile.appearance?.typographyId) setDraftFont(profile.appearance.typographyId);
+      if (profile.appearance?.densityId) setDraftDensity(profile.appearance.densityId);
+      if (profile.appearance?.layoutId) setDraftLayout(profile.appearance.layoutId);
+      if (profile.appearance?.mode) setDraftMode(profile.appearance.mode);
+      if (profile.appearance?.motion) setDraftMotion(profile.appearance.motion);
+      if (profile.branding) {
+        saveBranding(profile.branding);
+        setBranding(profile.branding);
+        refreshRootAfterBranding();
+      }
+      setNotice("Design Profile aplicado: " + profile.id);
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
   function refreshRootAfterBranding() {
     document.documentElement.style.removeProperty("--primary");
     document.documentElement.style.removeProperty("--primary-foreground");
@@ -643,6 +766,10 @@ export function ThemeStudio() {
                 <Button type="button" variant="outline" data-testid="btn-export-json" onClick={function () { const s = exportState(); if (s) downloadFile(s.id + ".json", serializeTheme(s), "application/json"); }}>Export JSON</Button>
                 <Button type="button" variant="outline" data-testid="btn-export-css" onClick={function () { const s = exportState(); if (s) downloadFile(s.id + ".css", exportThemeCss(s), "text/css"); }}>Export CSS</Button>
               </div>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" data-testid="btn-export-profile" onClick={exportProfile}>Exportar Design Profile</Button>
+                <Input type="file" accept=".json,application/json" aria-label="Import design profile file" data-testid="input-import-profile" onChange={function (e) { const f = e.target.files && e.target.files[0]; if (f) void handleImportProfile(f); }} />
+              </div>
             </CardContent>
           </Card>
 
@@ -668,7 +795,7 @@ export function ThemeStudio() {
               <CardDescription>Se aplican al guardar el tema (preferencias del usuario).</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5" style={level === "simple" ? { display: "none" } : undefined}>
                 <Label>Fuente</Label>
                 <NativeSelect aria-label="Font" data-testid="select-font" value={draftFont} onChange={function (e) { setDraftFont(e.target.value); }}>
                   {FONT_DEFINITIONS.map(function (f) { return <NativeSelectOption key={f.id} value={f.id}>{f.label}</NativeSelectOption>; })}
@@ -680,7 +807,7 @@ export function ThemeStudio() {
                   {DENSITY_VALUES.map(function (d) { return <NativeSelectOption key={d} value={d}>{d}</NativeSelectOption>; })}
                 </NativeSelect>
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5" style={level === "simple" ? { display: "none" } : undefined}>
                 <Label>Layout</Label>
                 <NativeSelect aria-label="Layout" data-testid="select-layout" value={draftLayout} onChange={function (e) { setDraftLayout(e.target.value); }}>
                   {LAYOUT_MODE_VALUES.map(function (l) { return <NativeSelectOption key={l} value={l}>{l}</NativeSelectOption>; })}
@@ -694,7 +821,7 @@ export function ThemeStudio() {
                   <NativeSelectOption value="system">System</NativeSelectOption>
                 </NativeSelect>
               </div>
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5" style={level === "simple" ? { display: "none" } : undefined}>
                 <Label>Movimiento</Label>
                 <NativeSelect aria-label="Motion" data-testid="select-motion" value={draftMotion} onChange={function (e) { setDraftMotion(e.target.value); }}>
                   <NativeSelectOption value="full">Full</NativeSelectOption>
@@ -747,6 +874,10 @@ export function ThemeStudio() {
 
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">Nivel del editor:</span>
+            <Button type="button" size="sm" variant={level === "simple" ? "default" : "outline"} data-testid="theme-level-simple" onClick={function () { setLevel("simple"); }}>Simple</Button>
+            <Button type="button" size="sm" variant={level === "advanced" ? "default" : "outline"} data-testid="theme-level-advanced" onClick={function () { setLevel("advanced"); }}>Avanzado</Button>
+            <Button type="button" size="sm" variant={level === "expert" ? "default" : "outline"} data-testid="theme-level-expert" onClick={function () { setLevel("expert"); }}>Experto</Button>
             <span className="text-sm font-medium">Modo de vista previa:</span>
             <Button type="button" size="sm" variant={previewMode === "light" ? "default" : "outline"} data-testid="preview-light" onClick={function () { setPreviewMode("light"); }}>Claro</Button>
             <Button type="button" size="sm" variant={previewMode === "dark" ? "default" : "outline"} data-testid="preview-dark" onClick={function () { setPreviewMode("dark"); }}>Oscuro</Button>
@@ -758,7 +889,7 @@ export function ThemeStudio() {
           ) : null}
 
           <fieldset disabled={!draft} className="flex flex-col gap-4">
-            {TOKEN_GROUPS.map(function (group) {
+            {visibleTokenGroups.map(function (group) {
               return (
                 <Card key={group.label}>
                   <CardHeader><CardTitle className="text-base">{group.label}</CardTitle></CardHeader>
@@ -769,7 +900,7 @@ export function ThemeStudio() {
               );
             })}
 
-            <Card>
+            <Card className={level === "expert" ? undefined : "hidden"}>
               <CardHeader><CardTitle className="text-base">Forma, tipografía y movimiento</CardTitle></CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex items-center gap-2">
