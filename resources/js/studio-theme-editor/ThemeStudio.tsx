@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { Redo2, Undo2 } from "lucide-react";
 import { useShallow } from "zustand/react/shallow";
 import { Alert, AlertDescription, AlertTitle } from "@/studio/components/ui/alert";
@@ -15,8 +15,9 @@ import { NativeSelect, NativeSelectOption } from "@/studio/components/ui/native-
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/studio/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/studio/components/ui/tooltip";
 import { FONT_DEFINITIONS } from "@/studio-theme-engine/contracts/fonts";
+import { EmptyState, ResponsiveNavigation } from "@/studio-patterns/index";
 import { DENSITY_VALUES, LAYOUT_MODE_VALUES } from "@/studio-theme-engine/contracts/layout";
-import { DEFAULT_TOKENS_DARK, DEFAULT_TOKENS_LIGHT, THEME_PRESET_OPTIONS, THEME_TOKEN_NAMES, type ThemeDefinition, type ThemeTokenName } from "@/studio-theme-engine/contracts/themes";
+import { DEFAULT_TOKENS_DARK, DEFAULT_TOKENS_LIGHT, NUMERIC_TOKENS, THEME_PRESET_OPTIONS, THEME_TOKEN_NAMES, type ThemeDefinition, type ThemeTokenName } from "@/studio-theme-engine/contracts/themes";
 import { usePreferencesStore } from "@/studio-theme-engine/react/provider";
 import { applyActiveTheme, applyCustomThemeTokens } from "@/studio-theme-engine/runtime/apply";
 import { loadCustomThemesSync, removeCustomTheme, upsertCustomTheme } from "@/studio-theme-engine/persistence/custom-themes";
@@ -31,8 +32,8 @@ const TOKEN_GROUPS: Array<{ label: string; tokens: string[] }> = [
   { label: "Surfaces", tokens: ["background", "foreground", "card", "card-foreground", "popover", "popover-foreground", "muted", "muted-foreground", "secondary", "secondary-foreground", "accent", "accent-foreground"] },
   { label: "Forms & borders", tokens: ["border", "input", "ring"] },
   { label: "Sidebar", tokens: ["sidebar", "sidebar-foreground", "sidebar-primary", "sidebar-primary-foreground", "sidebar-accent", "sidebar-accent-foreground", "sidebar-border", "sidebar-ring"] },
-  { label: "States", tokens: ["success", "success-foreground", "warning", "warning-foreground", "info", "info-foreground", "destructive"] },
-  { label: "Charts", tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] },
+  { label: "States", tokens: ["success", "success-foreground", "warning", "warning-foreground", "info", "info-foreground", "destructive", "pending", "disabled-opacity"] },
+  { label: "Charts", tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "chart-grid", "chart-axis", "chart-seq-1", "chart-seq-2", "chart-seq-3", "chart-seq-4", "chart-seq-5"] },
   { label: "Aliases", tokens: ["error", "focus", "selected"] },
 ];
 
@@ -79,6 +80,34 @@ function captureComputedTokens(): Record<string, string> {
   return out;
 }
 
+function capturePresetTokens(id: string): ThemeDefinition["tokens"] {
+  const root = document.documentElement;
+  const previousPreset = root.getAttribute("data-theme-preset");
+  const wasDark = root.classList.contains("dark");
+  const inline = THEME_TOKEN_NAMES.map((name) => {
+    const property = "--" + name;
+    const value = root.style.getPropertyValue(property);
+    const priority = root.style.getPropertyPriority(property);
+    root.style.removeProperty(property);
+    return { property, value, priority };
+  });
+
+  try {
+    root.setAttribute("data-theme-preset", id);
+    root.classList.remove("dark");
+    const light = captureComputedTokens();
+    root.classList.add("dark");
+    return { light, dark: captureComputedTokens(), shared: {} };
+  } finally {
+    root.classList.toggle("dark", wasDark);
+    if (previousPreset === null) root.removeAttribute("data-theme-preset");
+    else root.setAttribute("data-theme-preset", previousPreset);
+    for (const { property, value, priority } of inline) {
+      if (value) root.style.setProperty(property, value, priority);
+    }
+  }
+}
+
 function colorToHex(value: string | undefined): string {
   if (!value) return "#888888";
   const parsed = parseColor(value);
@@ -100,6 +129,115 @@ function downloadFile(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+function ThemePreview({ mode, density, motion, style }: {
+  mode: Mode;
+  density: string;
+  motion: string;
+  style: React.CSSProperties;
+}) {
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const inputId = useId();
+    return (
+      <div ref={setContainer} data-testid="scoped-preview" data-density={density} data-motion={motion} style={style} className={(mode === "dark" ? "dark " : "") + "bg-background text-foreground flex flex-col gap-4 rounded-xl border p-4"}>
+            <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2">
+              <Card>
+                <CardHeader><CardTitle>Controles</CardTitle><CardDescription>Botones, badges y estados</CardDescription></CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button">Default</Button>
+                    <Button type="button" variant="secondary">Secondary</Button>
+                    <Button type="button" variant="outline">Outline</Button>
+                    <Button type="button" variant="ghost">Ghost</Button>
+                    <Button type="button" variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Button>
+                    <Button type="button" size="sm">Small</Button>
+                    <Button type="button" size="lg">Large</Button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge>Default</Badge>
+                    <Badge variant="secondary">Secondary</Badge>
+                    <Badge variant="outline">Outline</Badge>
+                    <Badge variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Badge>
+                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--success)", color: "var(--success-foreground)" }}>Success token</span>
+                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--warning)", color: "var(--warning-foreground)" }}>Warning token</span>
+                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--info)", color: "var(--info-foreground)" }}>Info token</span>
+                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--pending)", color: "var(--info-foreground)" }}>Pending token</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Dialog>
+                      <DialogTrigger asChild><Button type="button" variant="outline">Abrir diálogo</Button></DialogTrigger>
+                      <DialogContent portalContainer={container}>
+                        <DialogHeader>
+                          <DialogTitle>Diálogo de vista previa</DialogTitle>
+                          <DialogDescription>Los controles usan el tema de esta vista.</DialogDescription>
+                        </DialogHeader>
+                        <Button type="button">Cerrar acción</Button>
+                      </DialogContent>
+                    </Dialog>
+                    <Tooltip>
+                      <TooltipTrigger asChild><Button type="button" variant="outline">Tooltip</Button></TooltipTrigger>
+                      <TooltipContent portalContainer={container}>Texto de ayuda</TooltipContent>
+                    </Tooltip>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Formulario</CardTitle><CardDescription>Inputs, select y error</CardDescription></CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={inputId}>Nombre</Label>
+                    <Input id={inputId} placeholder="Escribe algo" />
+                  </div>
+                  <NativeSelect aria-label="Preview select" data-testid="preview-native-select" defaultValue="option-a">
+                    <NativeSelectOption value="option-a">Opción A</NativeSelectOption>
+                    <NativeSelectOption value="option-b">Opción B</NativeSelectOption>
+                  </NativeSelect>
+                  <p className="text-sm text-destructive">Este campo es obligatorio.</p>
+                  <Input placeholder="Deshabilitado" disabled />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Alertas semánticas</CardTitle></CardHeader>
+                <CardContent className="flex flex-col gap-2">
+                  <Alert variant="success"><AlertTitle>Éxito</AlertTitle><AlertDescription>Operación completada.</AlertDescription></Alert>
+                  <Alert variant="warning"><AlertTitle>Aviso</AlertTitle><AlertDescription>Revisa los datos.</AlertDescription></Alert>
+                  <Alert variant="info"><AlertTitle>Información</AlertTitle><AlertDescription>Detalle útil.</AlertDescription></Alert>
+                  <Alert variant="destructive"><AlertTitle>Error</AlertTitle><AlertDescription><span className="text-foreground">No se pudo guardar.</span></AlertDescription></Alert>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader><CardTitle>Datos</CardTitle><CardDescription>Tabla y gráfica con tokens chart-*</CardDescription></CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  <Table>
+                    <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead>Estado</TableHead><TableHead>Total</TableHead></TableRow></TableHeader>
+                    <TableBody>
+                      <TableRow><TableCell>Acme</TableCell><TableCell>Activo</TableCell><TableCell>$284</TableCell></TableRow>
+                      <TableRow><TableCell>Globex</TableCell><TableCell>Pendiente</TableCell><TableCell>$128</TableCell></TableRow>
+                    </TableBody>
+                  </Table>
+                  <div className="flex h-24 items-end gap-2" role="img" aria-label="Grafica de ejemplo">
+                    <div className="w-8 rounded-t" style={{ height: "45%", backgroundColor: "var(--chart-1)" }} />
+                    <div className="w-8 rounded-t" style={{ height: "70%", backgroundColor: "var(--chart-2)" }} />
+                    <div className="w-8 rounded-t" style={{ height: "55%", backgroundColor: "var(--chart-3)" }} />
+                    <div className="w-8 rounded-t" style={{ height: "90%", backgroundColor: "var(--chart-4)" }} />
+                    <div className="w-8 rounded-t" style={{ height: "65%", backgroundColor: "var(--chart-5)" }} />
+                  </div>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader><CardTitle>Navegación</CardTitle></CardHeader>
+                <CardContent>
+                  <ResponsiveNavigation label="Preview navigation" items={[{ id: "ov", label: "Overview", url: "/dashboard/default", active: true }, { id: "cu", label: "Customers", url: "/dashboard/customers" }, { id: "ts", label: "Theme Studio", url: "/dashboard/theme-studio" }, { id: "ga", label: "Gallery", url: "/dashboard/gallery" }]} />
+                </CardContent>
+              </Card>
+              <EmptyState title="No customers yet" description="Estado vacío de ejemplo en la vista previa." />
+
+            </div>      </div>
+    );
+  }
+
 export function ThemeStudio() {
   const prefs = usePreferencesStore(useShallow(function (s) {
     return { values: s.values, resolved: s.resolvedThemeMode, setPreference: s.setPreference };
@@ -109,7 +247,8 @@ export function ThemeStudio() {
   const selectedId = selectedIdOverride ?? prefs.values.theme_preset;
   const [draft, setDraft] = useState<ThemeDefinition | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState<string>("");
-  const [previewMode, setPreviewMode] = useState<Mode>("light");
+  const [previewMode, setPreviewMode] = useState<string>("light");
+  const contrastMode: Mode = previewMode === "dark" ? "dark" : "light";
   const [applyToApp, setApplyToApp] = useState(false);
   const [draftFontOverride, setDraftFont] = useState<string | null>(null);
   const draftFont = draftFontOverride ?? prefs.values.font;
@@ -117,6 +256,10 @@ export function ThemeStudio() {
   const draftDensity = draftDensityOverride ?? prefs.values.density;
   const [draftLayoutOverride, setDraftLayout] = useState<string | null>(null);
   const draftLayout = draftLayoutOverride ?? prefs.values.layout;
+  const [draftModeOverride, setDraftMode] = useState<string | null>(null);
+  const draftMode = draftModeOverride ?? prefs.values.theme_mode;
+  const [draftMotionOverride, setDraftMotion] = useState<string | null>(null);
+  const draftMotion = draftMotionOverride ?? prefs.values.motion;
   const [past, setPast] = useState<string[]>([]);
   const [future, setFuture] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -162,8 +305,8 @@ export function ThemeStudio() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyToApp, draft, prefs.resolved, draftDensity]);
 
-  const scopedVars = useMemo(function () {
-    const tokens = effectiveTokens(draft, previewMode);
+  function scopedVarsFor(mode: Mode): React.CSSProperties {
+    const tokens = effectiveTokens(draft, mode);
     const style: Record<string, string> = {};
     for (const key of Object.keys(tokens)) style["--" + key] = tokens[key];
     if (draftFont) {
@@ -171,11 +314,11 @@ export function ThemeStudio() {
       if (fontDef) style["--font-sans"] = "var(" + fontDef.variable + ")";
     }
     return style as React.CSSProperties;
-  }, [draft, previewMode, draftFont]);
+  }
 
   const contrastChecks = useMemo(function () {
-    return checkContrast(effectiveTokens(draft, previewMode));
-  }, [draft, previewMode]);
+    return checkContrast(effectiveTokens(draft, contrastMode));
+  }, [draft, contrastMode]);
   const contrastFailures = contrastChecks.filter(function (c) { return !c.passesAA; });
 
   function pushHistory(current: ThemeDefinition) {
@@ -193,7 +336,7 @@ export function ThemeStudio() {
 
   function setToken(token: string, value: string) {
     mutateDraft(function (next) {
-      const bucket = previewMode === "dark" ? next.tokens.dark : next.tokens.light;
+      const bucket = contrastMode === "dark" ? next.tokens.dark : next.tokens.light;
       (bucket as Record<string, string>)[token] = value;
     });
   }
@@ -204,23 +347,40 @@ export function ThemeStudio() {
     });
   }
 
+  function createBlankTheme() {
+    const existingIds = customs.map(function (x) { return x.id; }).concat(THEME_PRESET_OPTIONS.map(function (x) { return x.value; }));
+    const id = uniqueId(slugify("Untitled theme"), existingIds);
+    const def: ThemeDefinition = {
+      schemaVersion: 1,
+      id: id,
+      name: "Untitled theme",
+      tokens: { light: effectiveTokens(null, "light"), dark: effectiveTokens(null, "dark"), shared: { radius: "0.625rem" } },
+    };
+    try {
+      upsertCustomTheme(def);
+      setCustoms(loadCustomThemesSync());
+      setSelectedId(id);
+      setDraft(cloneDef(def));
+      setSavedSnapshot(JSON.stringify(def));
+      setPast([]);
+      setFuture([]);
+      setNotice("Custom theme created: " + id);
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   function duplicateCurrent() {
     const existingIds = customs.map(function (t) { return t.id; }).concat(THEME_PRESET_OPTIONS.map(function (p) { return p.value; }));
     const sourceName = draft ? draft.name : (THEME_PRESET_OPTIONS.find(function (p) { return p.value === selectedId; }) || { label: selectedId }).label;
     const baseId = slugify(sourceName + " copy");
     const id = uniqueId(baseId, existingIds);
-    const modeNow: Mode = prefs.resolved;
-    const captured = captureComputedTokens();
-    const otherMode: Mode = modeNow === "dark" ? "light" : "dark";
     const def: ThemeDefinition = {
       schemaVersion: 1,
-      id: id,
+      id,
       name: sourceName + " copy",
-      tokens: {
-        light: modeNow === "light" ? captured : { ...(otherMode === "light" ? DEFAULT_TOKENS_LIGHT : DEFAULT_TOKENS_DARK) },
-        dark: modeNow === "dark" ? captured : { ...(otherMode === "dark" ? DEFAULT_TOKENS_DARK : DEFAULT_TOKENS_LIGHT) },
-        shared: {},
-      },
+      tokens: draft ? cloneDef(draft).tokens : capturePresetTokens(selectedId),
     };
     try {
       upsertCustomTheme(def);
@@ -238,6 +398,21 @@ export function ThemeStudio() {
     }
   }
 
+  function applyBuiltin() {
+    prefs.setPreference("theme_preset", selectedId as typeof prefs.values.theme_preset);
+    if (draftMode !== prefs.values.theme_mode) prefs.setPreference("theme_mode", draftMode as typeof prefs.values.theme_mode);
+    if (draftMotion !== prefs.values.motion) prefs.setPreference("motion", draftMotion as typeof prefs.values.motion);
+    setNotice("Preset aplicado: " + selectedId);
+    setError(null);
+  }
+
+  function resetDraft() {
+    mutateDraft(function (next) {
+      next.tokens = { light: { ...DEFAULT_TOKENS_LIGHT }, dark: { ...DEFAULT_TOKENS_DARK }, shared: { radius: "0.625rem" } } as unknown as ThemeDefinition["tokens"];
+    });
+    setNotice("Borrador restablecido a los valores por defecto.");
+  }
+
   function saveTheme() {
     if (!draft || !isCustom) return;
     try {
@@ -248,6 +423,8 @@ export function ThemeStudio() {
       if (draftFont !== prefs.values.font) prefs.setPreference("font", draftFont as typeof prefs.values.font);
       if (draftDensity !== prefs.values.density) prefs.setPreference("density", draftDensity as typeof prefs.values.density);
       if (draftLayout !== prefs.values.layout) prefs.setPreference("layout", draftLayout as typeof prefs.values.layout);
+      if (draftMode !== prefs.values.theme_mode) prefs.setPreference("theme_mode", draftMode as typeof prefs.values.theme_mode);
+      if (draftMotion !== prefs.values.motion) prefs.setPreference("motion", draftMotion as typeof prefs.values.motion);
       setNotice("Theme saved and applied: " + draft.id);
       setError(null);
     } catch (e) {
@@ -260,6 +437,8 @@ export function ThemeStudio() {
     setDraftFont(prefs.values.font);
     setDraftDensity(prefs.values.density);
     setDraftLayout(prefs.values.layout);
+    setDraftMode(prefs.values.theme_mode);
+    setDraftMotion(prefs.values.motion);
     setApplyToApp(false);
     setNotice("Draft changes discarded.");
   }
@@ -359,15 +538,15 @@ export function ThemeStudio() {
     setNotice("Branding cleared.");
   }
 
-  const effective = effectiveTokens(draft, previewMode);
+  const effective = effectiveTokens(draft, contrastMode);
 
   function renderTokenRow(token: string) {
-    const raw = draft ? ((previewMode === "dark" ? draft.tokens.dark : draft.tokens.light)[token as ThemeTokenName] || draft.tokens.shared[token as ThemeTokenName] || "") : "";
+    const raw = draft ? ((contrastMode === "dark" ? draft.tokens.dark : draft.tokens.light)[token as ThemeTokenName] || draft.tokens.shared[token as ThemeTokenName] || "") : "";
     const shown = raw || effective[token] || "";
     return (
       <div key={token} className="flex items-center gap-2">
         <Label htmlFor={"token-" + token} className="w-44 shrink-0 truncate text-sm" title={token}>--{token}</Label>
-        <Input
+        {NUMERIC_TOKENS.indexOf(token) >= 0 ? null : (<Input
           type="color"
           data-testid={"color-" + token}
           aria-label={token + " color"}
@@ -375,7 +554,7 @@ export function ThemeStudio() {
           value={colorToHex(shown)}
           disabled={!draft}
           onChange={function (e) { setToken(token, e.target.value); }}
-        />
+        />)}
         <Input
           id={"token-" + token}
           data-testid={"token-" + token}
@@ -402,6 +581,7 @@ export function ThemeStudio() {
             <input type="checkbox" data-testid="apply-to-app" checked={applyToApp} disabled={!draft} onChange={function (e) { setApplyToApp(e.target.checked); }} />
             Vista previa en la app
           </label>
+          <Button type="button" variant="outline" data-testid="btn-reset-theme" disabled={!draft || !isCustom} onClick={resetDraft}>Restablecer</Button>
           <Button type="button" variant="outline" data-testid="btn-cancel-theme" disabled={!draft || !dirty} onClick={cancelDraft}>Cancelar</Button>
           <Button type="button" data-testid="btn-save-theme" disabled={!draft || !isCustom} onClick={saveTheme}>Guardar</Button>
         </div>
@@ -437,6 +617,7 @@ export function ThemeStudio() {
                 })}
               </div>
               <div className="flex gap-2 pt-2">
+                <Button type="button" variant="outline" data-testid="btn-new-theme" onClick={createBlankTheme}>Nuevo</Button>
                 <Button type="button" variant="outline" data-testid="btn-duplicate-theme" onClick={duplicateCurrent}>Duplicar</Button>
                 <Button type="button" variant="destructive" data-testid="btn-delete-theme" disabled={!isCustom} onClick={deleteTheme}>Eliminar</Button>
               </div>
@@ -469,7 +650,7 @@ export function ThemeStudio() {
             <CardContent>
               <div data-testid="contrast-warnings" className="flex flex-col gap-1.5">
                 {contrastFailures.length === 0 ? (
-                  <Alert variant="success"><AlertDescription>Sin avisos de contraste en modo {previewMode}.</AlertDescription></Alert>
+                  <Alert variant="success"><AlertDescription>Sin avisos de contraste en modo {contrastMode}.</AlertDescription></Alert>
                 ) : contrastFailures.map(function (c) {
                   return <Alert key={c.pair} variant="warning"><AlertDescription>{c.pair}: {c.ratio === null ? "sin datos" : c.ratio.toFixed(2) + ":1"} (AA insuficiente)</AlertDescription></Alert>;
                 })}
@@ -479,7 +660,7 @@ export function ThemeStudio() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Tipografía, densidad y layout</CardTitle>
+              <CardTitle>Tipografía, densidad, layout y movimiento</CardTitle>
               <CardDescription>Se aplican al guardar el tema (preferencias del usuario).</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
@@ -499,6 +680,22 @@ export function ThemeStudio() {
                 <Label>Layout</Label>
                 <NativeSelect aria-label="Layout" data-testid="select-layout" value={draftLayout} onChange={function (e) { setDraftLayout(e.target.value); }}>
                   {LAYOUT_MODE_VALUES.map(function (l) { return <NativeSelectOption key={l} value={l}>{l}</NativeSelectOption>; })}
+                </NativeSelect>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Modo de tema</Label>
+                <NativeSelect aria-label="Theme mode" data-testid="select-mode" value={draftMode} onChange={function (e) { setDraftMode(e.target.value); }}>
+                  <NativeSelectOption value="light">Light</NativeSelectOption>
+                  <NativeSelectOption value="dark">Dark</NativeSelectOption>
+                  <NativeSelectOption value="system">System</NativeSelectOption>
+                </NativeSelect>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Movimiento</Label>
+                <NativeSelect aria-label="Motion" data-testid="select-motion" value={draftMotion} onChange={function (e) { setDraftMotion(e.target.value); }}>
+                  <NativeSelectOption value="full">Full</NativeSelectOption>
+                  <NativeSelectOption value="reduced">Reduced</NativeSelectOption>
+                  <NativeSelectOption value="system">System</NativeSelectOption>
                 </NativeSelect>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -549,10 +746,11 @@ export function ThemeStudio() {
             <span className="text-sm font-medium">Modo de vista previa:</span>
             <Button type="button" size="sm" variant={previewMode === "light" ? "default" : "outline"} data-testid="preview-light" onClick={function () { setPreviewMode("light"); }}>Claro</Button>
             <Button type="button" size="sm" variant={previewMode === "dark" ? "default" : "outline"} data-testid="preview-dark" onClick={function () { setPreviewMode("dark"); }}>Oscuro</Button>
+            <Button type="button" size="sm" variant={previewMode === "both" ? "default" : "outline"} data-testid="preview-both" onClick={function () { setPreviewMode("both"); }}>Ambos</Button>
           </div>
 
           {!isCustom ? (
-            <Alert data-testid="builtin-notice"><AlertTitle>Tema builtin inmutable</AlertTitle><AlertDescription>Duplica el tema para editar una copia personalizada. La vista previa inferior usa los valores computados actuales.</AlertDescription></Alert>
+            <Alert data-testid="builtin-notice"><AlertTitle>Tema builtin inmutable</AlertTitle><AlertDescription>Duplica el tema para editar una copia personalizada o aplícalo tal cual. La vista previa inferior usa los valores computados actuales.<span className="mt-2 block"><Button type="button" size="sm" data-testid="btn-apply-builtin" onClick={applyBuiltin}>Aplicar preset</Button></span></AlertDescription></Alert>
           ) : null}
 
           <fieldset disabled={!draft} className="flex flex-col gap-4">
@@ -568,7 +766,7 @@ export function ThemeStudio() {
             })}
 
             <Card>
-              <CardHeader><CardTitle className="text-base">Forma y elevación</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">Forma, tipografía y movimiento</CardTitle></CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex items-center gap-2">
                   <span className="w-44 shrink-0 text-sm">--radius</span>
@@ -581,6 +779,44 @@ export function ThemeStudio() {
                       <Button key={preset.id} type="button" size="sm" variant="outline" data-testid={"shadow-preset-" + preset.id} disabled={!draft} onClick={function () { mutateDraft(function (n) { n.tokens.shared.shadow = preset.value; n.tokens.shared["shadow-sm"] = preset.value; n.tokens.shared["shadow-md"] = preset.value; }); }}>{preset.label}</Button>
                     );
                   })}
+                </div>
+<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-text-scale">Escala de texto</Label>
+                    <Input id="tok-text-scale" data-testid="tok-text-scale" value={draft ? (draft.tokens.shared["text-scale"] || "") : ""} placeholder={effective["text-scale"] || "1"} disabled={!draft} onChange={function (e) { setSharedToken("text-scale", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-leading">Interlineado</Label>
+                    <Input id="tok-leading" data-testid="tok-leading" value={draft ? (draft.tokens.shared["leading"] || "") : ""} placeholder={effective["leading"] || "1.5"} disabled={!draft} onChange={function (e) { setSharedToken("leading", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-tracking">Tracking</Label>
+                    <Input id="tok-tracking" data-testid="tok-tracking" value={draft ? (draft.tokens.shared["tracking"] || "") : ""} placeholder={effective["tracking"] || "0em"} disabled={!draft} onChange={function (e) { setSharedToken("tracking", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-motion-duration">Duración de movimiento</Label>
+                    <Input id="tok-motion-duration" data-testid="tok-motion-duration" value={draft ? (draft.tokens.shared["motion-duration"] || "") : ""} placeholder={effective["motion-duration"] || "200ms"} disabled={!draft} onChange={function (e) { setSharedToken("motion-duration", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-motion-easing">Curva de movimiento</Label>
+                    <Input id="tok-motion-easing" data-testid="tok-motion-easing" value={draft ? (draft.tokens.shared["motion-easing"] || "") : ""} placeholder={effective["motion-easing"] || "ease"} disabled={!draft} onChange={function (e) { setSharedToken("motion-easing", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-font-weight-normal">Peso normal</Label>
+                    <Input id="tok-font-weight-normal" data-testid="tok-font-weight-normal" value={draft ? (draft.tokens.shared["font-weight-normal"] || "") : ""} placeholder={effective["font-weight-normal"] || "400"} disabled={!draft} onChange={function (e) { setSharedToken("font-weight-normal", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-font-weight-medium">Peso medio</Label>
+                    <Input id="tok-font-weight-medium" data-testid="tok-font-weight-medium" value={draft ? (draft.tokens.shared["font-weight-medium"] || "") : ""} placeholder={effective["font-weight-medium"] || "500"} disabled={!draft} onChange={function (e) { setSharedToken("font-weight-medium", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-font-weight-semibold">Peso semibold</Label>
+                    <Input id="tok-font-weight-semibold" data-testid="tok-font-weight-semibold" value={draft ? (draft.tokens.shared["font-weight-semibold"] || "") : ""} placeholder={effective["font-weight-semibold"] || "600"} disabled={!draft} onChange={function (e) { setSharedToken("font-weight-semibold", e.target.value); }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="tok-font-weight-bold">Peso bold</Label>
+                    <Input id="tok-font-weight-bold" data-testid="tok-font-weight-bold" value={draft ? (draft.tokens.shared["font-weight-bold"] || "") : ""} placeholder={effective["font-weight-bold"] || "700"} disabled={!draft} onChange={function (e) { setSharedToken("font-weight-bold", e.target.value); }} />
+                  </div>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label>Fuente monoespaciada</Label>
@@ -595,97 +831,15 @@ export function ThemeStudio() {
 
           <div>
             <h2 className="text-lg font-semibold">Vista previa real (ámbito aislado)</h2>
-            <p className="text-muted-foreground text-sm" data-testid="portal-note">Los portales (diálogos, menús, tooltips, selects) se renderizan fuera de este ámbito: activa «Vista previa en la app» para verlos con el borrador aplicado a la raíz.</p>
           </div>
-          <div data-testid="scoped-preview" data-density={draftDensity} style={scopedVars} className={(previewMode === "dark" ? "dark " : "") + "bg-background text-foreground flex flex-col gap-4 rounded-xl border p-4"}>
-            <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2">
-              <Card>
-                <CardHeader><CardTitle>Controles</CardTitle><CardDescription>Botones, badges y estados</CardDescription></CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="button">Default</Button>
-                    <Button type="button" variant="secondary">Secondary</Button>
-                    <Button type="button" variant="outline">Outline</Button>
-                    <Button type="button" variant="ghost">Ghost</Button>
-                    <Button type="button" variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Button>
-                    <Button type="button" size="sm">Small</Button>
-                    <Button type="button" size="lg">Large</Button>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge>Default</Badge>
-                    <Badge variant="secondary">Secondary</Badge>
-                    <Badge variant="outline">Outline</Badge>
-                    <Badge variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Badge>
-                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--success)", color: "var(--success-foreground)" }}>Success token</span>
-                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--warning)", color: "var(--warning-foreground)" }}>Warning token</span>
-                    <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--info)", color: "var(--info-foreground)" }}>Info token</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Dialog>
-                      <DialogTrigger asChild><Button type="button" variant="outline">Abrir diálogo</Button></DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Diálogo de vista previa</DialogTitle>
-                          <DialogDescription>Portal: su tema sigue las variables de la raíz.</DialogDescription>
-                        </DialogHeader>
-                        <Button type="button">Cerrar acción</Button>
-                      </DialogContent>
-                    </Dialog>
-                    <Tooltip>
-                      <TooltipTrigger asChild><Button type="button" variant="outline">Tooltip</Button></TooltipTrigger>
-                      <TooltipContent>Texto de ayuda</TooltipContent>
-                    </Tooltip>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Formulario</CardTitle><CardDescription>Inputs, select y error</CardDescription></CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="preview-input">Nombre</Label>
-                    <Input id="preview-input" placeholder="Escribe algo" />
-                  </div>
-                  <NativeSelect aria-label="Preview select" data-testid="preview-native-select" defaultValue="option-a">
-                    <NativeSelectOption value="option-a">Opción A</NativeSelectOption>
-                    <NativeSelectOption value="option-b">Opción B</NativeSelectOption>
-                  </NativeSelect>
-                  <p className="text-sm text-destructive">Este campo es obligatorio.</p>
-                  <Input placeholder="Deshabilitado" disabled />
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Alertas semánticas</CardTitle></CardHeader>
-                <CardContent className="flex flex-col gap-2">
-                  <Alert variant="success"><AlertTitle>Éxito</AlertTitle><AlertDescription>Operación completada.</AlertDescription></Alert>
-                  <Alert variant="warning"><AlertTitle>Aviso</AlertTitle><AlertDescription>Revisa los datos.</AlertDescription></Alert>
-                  <Alert variant="info"><AlertTitle>Información</AlertTitle><AlertDescription>Detalle útil.</AlertDescription></Alert>
-                  <Alert variant="destructive"><AlertTitle>Error</AlertTitle><AlertDescription><span className="text-foreground">No se pudo guardar.</span></AlertDescription></Alert>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader><CardTitle>Datos</CardTitle><CardDescription>Tabla y gráfica con tokens chart-*</CardDescription></CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                  <Table>
-                    <TableHeader><TableRow><TableHead>Cliente</TableHead><TableHead>Estado</TableHead><TableHead>Total</TableHead></TableRow></TableHeader>
-                    <TableBody>
-                      <TableRow><TableCell>Acme</TableCell><TableCell>Activo</TableCell><TableCell>$284</TableCell></TableRow>
-                      <TableRow><TableCell>Globex</TableCell><TableCell>Pendiente</TableCell><TableCell>$128</TableCell></TableRow>
-                    </TableBody>
-                  </Table>
-                  <div className="flex h-24 items-end gap-2" role="img" aria-label="Grafica de ejemplo">
-                    <div className="w-8 rounded-t" style={{ height: "45%", backgroundColor: "var(--chart-1)" }} />
-                    <div className="w-8 rounded-t" style={{ height: "70%", backgroundColor: "var(--chart-2)" }} />
-                    <div className="w-8 rounded-t" style={{ height: "55%", backgroundColor: "var(--chart-3)" }} />
-                    <div className="w-8 rounded-t" style={{ height: "90%", backgroundColor: "var(--chart-4)" }} />
-                    <div className="w-8 rounded-t" style={{ height: "65%", backgroundColor: "var(--chart-5)" }} />
-                  </div>
-                </CardContent>
-              </Card>
+          {previewMode === "both" ? (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <ThemePreview mode="light" density={draftDensity} motion={draftMotion} style={scopedVarsFor("light")} />
+              <ThemePreview mode="dark" density={draftDensity} motion={draftMotion} style={scopedVarsFor("dark")} />
             </div>
-          </div>
+          ) : (
+            <ThemePreview mode={previewMode === "dark" ? "dark" : "light"} density={draftDensity} motion={draftMotion} style={scopedVarsFor(previewMode === "dark" ? "dark" : "light")} />
+          )}
         </div>
       </div>
     </div>

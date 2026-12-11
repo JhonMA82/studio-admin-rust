@@ -1,14 +1,14 @@
 
 import { FONT_IDS, type FontId } from "./fonts";
-import { DENSITY_VALUES, LAYOUT_MODE_VALUES, type ContentLayout, type DensityId, type LayoutId, type NavbarStyle, type SidebarCollapsible, type SidebarVariant } from "./layout";
+import { DENSITY_VALUES, LAYOUT_MODE_VALUES, MOTION_VALUES, type ContentLayout, type DensityId, type LayoutId, type MotionPreference, type NavbarStyle, type SidebarCollapsible, type SidebarVariant } from "./layout";
 import { THEME_MODE_VALUES, THEME_PRESET_VALUES, customThemeIds, type ThemeMode, type ThemePresetId } from "./themes";
 
 export type { ThemeMode, ThemePresetId, ResolvedThemeMode } from "./themes";
 export type { FontId } from "./fonts";
 export { FONT_DEFINITIONS, FONT_IDS, getFontDefinition, isFontId } from "./fonts";
 export { THEME_MODE_VALUES, THEME_PRESET_VALUES, THEME_PRESET_OPTIONS } from "./themes";
-export { SIDEBAR_VARIANT_VALUES, SIDEBAR_COLLAPSIBLE_VALUES, CONTENT_LAYOUT_VALUES, NAVBAR_STYLE_VALUES, LAYOUT_MODE_VALUES, DENSITY_VALUES } from "./layout";
-export type { ContentLayout, LayoutId, LayoutMode, NavbarStyle, SidebarCollapsible, SidebarVariant, DensityId } from "./layout";
+export { SIDEBAR_VARIANT_VALUES, SIDEBAR_COLLAPSIBLE_VALUES, CONTENT_LAYOUT_VALUES, NAVBAR_STYLE_VALUES, LAYOUT_MODE_VALUES, DENSITY_VALUES, MOTION_VALUES } from "./layout";
+export type { ContentLayout, LayoutId, LayoutMode, MotionPreference, NavbarStyle, SidebarCollapsible, SidebarVariant, DensityId } from "./layout";
 
 export type PreferencePersistence = "none" | "client-cookie" | "server-cookie" | "localStorage";
 
@@ -52,6 +52,12 @@ export const PREFERENCE_REGISTRY = {
     persistence: "client-cookie",
     attribute: "data-layout",
   },
+  motion: {
+    values: MOTION_VALUES,
+    defaultValue: "system",
+    persistence: "client-cookie",
+    attribute: "data-motion",
+  },
   content_layout: {
     values: ["centered", "full-width"] as const,
     defaultValue: "centered",
@@ -86,6 +92,7 @@ export interface PreferenceValueMap {
   font: FontId;
   density: DensityId;
   layout: LayoutId;
+  motion: MotionPreference;
   content_layout: ContentLayout;
   navbar_style: NavbarStyle;
   sidebar_variant: SidebarVariant;
@@ -103,6 +110,7 @@ export interface AppearancePreferences {
   typographyId: FontId;
   layoutId: LayoutId;
   densityId: DensityId;
+  motion: MotionPreference;
   sidebarVariant: SidebarVariant;
   sidebarCollapsible: SidebarCollapsible;
   contentLayout: ContentLayout;
@@ -117,6 +125,7 @@ export const PREFERENCE_DEFAULTS: PreferenceValueMap = {
   font: "geist",
   density: "normal",
   layout: "classic",
+  motion: "system",
   content_layout: "centered",
   navbar_style: "sticky",
   sidebar_variant: "sidebar",

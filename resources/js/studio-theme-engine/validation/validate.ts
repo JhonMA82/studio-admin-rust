@@ -8,7 +8,7 @@ import {
   type PreferenceValueMap,
   type StoredPreferences,
 } from "../contracts/preferences";
-import { DENSITY_VALUES, LAYOUT_MODE_VALUES } from "../contracts/layout";
+import { DENSITY_VALUES, LAYOUT_MODE_VALUES, MOTION_VALUES } from "../contracts/layout";
 import { FONT_IDS } from "../contracts/fonts";
 import { THEME_MODE_VALUES, THEME_PRESET_VALUES } from "../contracts/themes";
 
@@ -60,6 +60,7 @@ export function validateAppearancePreferences(input: unknown): ValidationResult<
   if (typeof input.typographyId !== "string" || (FONT_IDS as readonly string[]).indexOf(input.typographyId) < 0) issues.push("invalid typographyId");
   if (typeof input.layoutId !== "string" || (LAYOUT_MODE_VALUES as readonly string[]).indexOf(input.layoutId) < 0) issues.push("invalid layoutId");
   if (typeof input.densityId !== "string" || (DENSITY_VALUES as readonly string[]).indexOf(input.densityId) < 0) issues.push("invalid densityId");
+  if (input.motion !== undefined && (typeof input.motion !== "string" || (MOTION_VALUES as readonly string[]).indexOf(input.motion) < 0)) issues.push("invalid motion");
   const sidebars = ["sidebar", "inset", "floating"];
   if (typeof input.sidebarVariant !== "string" || sidebars.indexOf(input.sidebarVariant) < 0) issues.push("invalid sidebarVariant");
   if (input.sidebarCollapsible !== "icon" && input.sidebarCollapsible !== "offcanvas") issues.push("invalid sidebarCollapsible");
