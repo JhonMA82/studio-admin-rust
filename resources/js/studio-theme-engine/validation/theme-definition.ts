@@ -4,86 +4,33 @@ import {
   FONT_TOKENS,
   SHADOW_TOKENS,
   THEME_TOKEN_NAMES,
-  THEME_PRESET_VALUES,
-  type ThemeDefinition,
+  createTokenValueValidation,
+  findCircularTokenReferences,
   type ThemeTokenMap,
-} from "../contracts/themes";
+} from "../contracts/tokens";
+import { THEME_PRESET_VALUES, type ThemeDefinition } from "../contracts/themes";
 import type { ValidationResult } from "./validate";
 
-// The bootstrap embeds this factory. Keep it self-contained and pass in the token contract.
-function createThemeValidation({
-  COLOR_TOKENS,
-  FONT_TOKENS,
-  SHADOW_TOKENS,
-  THEME_TOKEN_NAMES,
-  builtinIds,
-}: {
-  COLOR_TOKENS: readonly string[];
-  FONT_TOKENS: readonly string[];
-  SHADOW_TOKENS: readonly string[];
-  THEME_TOKEN_NAMES: readonly string[];
-  builtinIds: readonly string[];
-}) {
+// The bootstrap embeds this factory via buildThemeValidationExpression().
+// Keep it self-contained: every dependency arrives as a parameter.
+function createThemeValidation(
+  { THEME_TOKEN_NAMES, builtinIds }: {
+    COLOR_TOKENS: readonly string[];
+    FONT_TOKENS: readonly string[];
+    SHADOW_TOKENS: readonly string[];
+    THEME_TOKEN_NAMES: readonly string[];
+    builtinIds: readonly string[];
+  },
+  tokenValidation: { validateTokenValue: (token: string, value: unknown) => string | null; isValidColorValue: (value: string) => boolean },
+  findCircularTokenReferences: (overrides: Record<string, string>) => string[],
+) {
+  const validateTokenValue = tokenValidation.validateTokenValue;
+  const isValidColorValue = tokenValidation.isValidColorValue;
   function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
   }
 
   const THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-_]{0,63}$/;
-  const COLOR_PATTERN = /^(#[0-9a-f]{3}|#[0-9a-f]{4}|#[0-9a-f]{6}|#[0-9a-f]{8}|(?:oklch|oklab|lch|lab|rgb|rgba|hsl|hsla|color)\([-+\d.%\s,/a-z]+\)|var\(--[a-z][a-z0-9-]*\)|transparent|currentcolor)$/i;
-  const RADIUS_PATTERN = /^(\d+(?:\.\d+)?)(rem|px)$/;
-  const FONT_VAR_PATTERN = /^var\(--font-[a-z0-9-]+\)$/;
-  const FONT_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9 _-]{0,60}$/;
-
-  function isValidColorValue(value: string): boolean {
-    return COLOR_PATTERN.test(value.trim());
-  }
-
-  function validateTokenValue(token: string, value: unknown): string | null {
-    if (typeof value !== "string") return null;
-    const v = value.trim();
-    if (v.length === 0 || v.length > 220) return null;
-    if (/url\s*\(|expression|[<>;{}\\]|\/\*|javascript:/i.test(v)) return null;
-    if (token === "text-scale" || token === "leading" || token === "disabled-opacity") {
-      const n = Number(v);
-      if (!Number.isFinite(n)) return null;
-      if (token === "text-scale") return n >= 0.8 && n <= 1.3 ? v : null;
-      if (token === "leading") return n >= 1 && n <= 2 ? v : null;
-      return n >= 0.2 && n <= 1 ? v : null;
-    }
-    if (token === "tracking") {
-      const m = /^(-?\d+(?:\.\d+)?)(em|rem)$/.exec(v);
-      if (!m) return null;
-      const n = parseFloat(m[1]);
-      return n >= -0.05 && n <= 0.25 ? v : null;
-    }
-    if (token === "motion-duration") {
-      const m = /^(\d+)ms$/.exec(v);
-      return m && parseInt(m[1], 10) <= 1000 ? v : null;
-    }
-    if (token === "motion-easing") {
-      if (["linear", "ease", "ease-in", "ease-out", "ease-in-out"].indexOf(v) >= 0) return v;
-      return /^cubic-bezier\(\s*-?[\d.]+\s*(,\s*-?[\d.]+\s*){3}\)$/.test(v) ? v : null;
-    }
-    if (token.indexOf("font-weight-") === 0) {
-      const n = Number(v);
-      return Number.isInteger(n) && n >= 100 && n <= 900 ? v : null;
-    }
-    if (COLOR_TOKENS.indexOf(token) >= 0) return COLOR_PATTERN.test(v) ? v : null;
-    if (token === "radius") {
-      const m = RADIUS_PATTERN.exec(v);
-      if (!m) return null;
-      const num = parseFloat(m[1]);
-      if (m[2] === "rem") return num >= 0 && num <= 2.5 ? v : null;
-      return num >= 0 && num <= 40 ? v : null;
-    }
-    if (SHADOW_TOKENS.indexOf(token) >= 0) {
-      return v.length <= 200 ? v : null;
-    }
-    if (FONT_TOKENS.indexOf(token) >= 0) {
-      return FONT_VAR_PATTERN.test(v) || FONT_NAME_PATTERN.test(v) ? v : null;
-    }
-    return null;
-  }
 
   function sanitizeTokenMap(input: unknown, where: string, issues: string[]): ThemeTokenMap {
     const out: ThemeTokenMap = {};
@@ -97,6 +44,10 @@ function createThemeValidation({
       const valid = validateTokenValue(key, input[key]);
       if (valid === null) issues.push("invalid value dropped: " + where + "." + key);
       else (out as Record<string, string>)[key] = valid;
+    }
+    for (const token of findCircularTokenReferences(out as Record<string, string>)) {
+      delete (out as Record<string, string>)[token];
+      issues.push("circular token reference dropped: " + where + "." + token);
     }
     return out;
   }
@@ -137,13 +88,19 @@ function createThemeValidation({
   return { THEME_ID_PATTERN, isValidColorValue, validateTokenValue, validateThemeDefinition, parseStoredThemes };
 }
 
-const validationContract = { COLOR_TOKENS, FONT_TOKENS, SHADOW_TOKENS, THEME_TOKEN_NAMES, builtinIds: THEME_PRESET_VALUES };
+const tokenLists = { COLOR_TOKENS, FONT_TOKENS, SHADOW_TOKENS };
+const tokenValidation = createTokenValueValidation(tokenLists);
+const validationContract = { ...tokenLists, THEME_TOKEN_NAMES, builtinIds: THEME_PRESET_VALUES };
 
 export const { THEME_ID_PATTERN, isValidColorValue, validateTokenValue, validateThemeDefinition, parseStoredThemes } =
-  createThemeValidation(validationContract);
+  createThemeValidation(validationContract, tokenValidation, findCircularTokenReferences);
 
 export function buildThemeValidationExpression(): string {
-  return "(" + createThemeValidation.toString() + ")(" + JSON.stringify(validationContract) + ")";
+  return (
+    "(" + createThemeValidation.toString() + ")(" + JSON.stringify(validationContract) +
+    ", " + createTokenValueValidation.toString() + "(" + JSON.stringify(tokenLists) + "), " +
+    findCircularTokenReferences.toString() + ")"
+  );
 }
 
 export function cloneTheme(theme: ThemeDefinition): ThemeDefinition {
@@ -153,4 +110,3 @@ export function cloneTheme(theme: ThemeDefinition): ThemeDefinition {
 export function assertNotBuiltinThemeId(id: string): boolean {
   return ["default", "brutalist", "soft-pop", "tangerine"].indexOf(id) < 0;
 }
-
