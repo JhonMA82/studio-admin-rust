@@ -1,4 +1,3 @@
-import Link from '@/studio/lib/link';
 
 import { siX } from 'simple-icons';
 
@@ -12,7 +11,7 @@ export function SupportCard() {
                 <CardTitle className="truncate text-sm">Have something in mind?</CardTitle>
                 <CardDescription className="line-clamp-3">
                     Suggest a feature or discuss custom work with me on&nbsp;
-                    <Link
+                    <a
                         href="https://x.com/arhamkhnz"
                         target="_blank"
                         rel="noreferrer"
@@ -20,16 +19,16 @@ export function SupportCard() {
                         className="text-foreground inline-flex items-center"
                     >
                         <SimpleIcon icon={siX} aria-hidden className="fill-foreground size-3" />
-                    </Link>
+                    </a>
                     &nbsp;or by{' '}
-                    <Link
+                    <a
                         href="https://github.com/arhamkhnz#want-to-connect"
                         target="_blank"
                         rel="noreferrer"
                         className="text-foreground hover:underline"
                     >
                         email
-                    </Link>
+                    </a>
                     .
                 </CardDescription>
             </CardHeader>

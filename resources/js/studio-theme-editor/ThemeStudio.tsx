@@ -148,7 +148,7 @@ function ThemePreview({ mode, density, motion, style }: {
                     <Button type="button" variant="secondary">Secondary</Button>
                     <Button type="button" variant="outline">Outline</Button>
                     <Button type="button" variant="ghost">Ghost</Button>
-                    <Button type="button" variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Button>
+                    <Button type="button" variant="destructive" className="border border-[var(--destructive)]/50 bg-card! text-foreground!">Destructive</Button>
                     <Button type="button" size="sm">Small</Button>
                     <Button type="button" size="lg">Large</Button>
                   </div>
@@ -156,7 +156,7 @@ function ThemePreview({ mode, density, motion, style }: {
                     <Badge>Default</Badge>
                     <Badge variant="secondary">Secondary</Badge>
                     <Badge variant="outline">Outline</Badge>
-                    <Badge variant="destructive" className="border border-[var(--destructive)]/50 bg-card text-[var(--destructive)]">Destructive</Badge>
+                    <Badge variant="destructive" className="border border-[var(--destructive)]/50 bg-card! text-foreground!">Destructive</Badge>
                     <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--success)", color: "var(--success-foreground)" }}>Success token</span>
                     <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--warning)", color: "var(--warning-foreground)" }}>Warning token</span>
                     <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" style={{ backgroundColor: "var(--info)", color: "var(--info-foreground)" }}>Info token</span>
