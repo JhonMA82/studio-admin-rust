@@ -16,5 +16,8 @@ export type LayoutId = (typeof LAYOUT_MODE_VALUES)[number];
 export type LayoutMode = LayoutId;
 export type SidebarLayoutId = SidebarVariant;
 
+export const MOTION_VALUES = ["full", "reduced", "system"] as const;
+export type MotionPreference = (typeof MOTION_VALUES)[number];
+
 export const DENSITY_VALUES = ["compact", "normal", "comfortable"] as const;
 export type DensityId = (typeof DENSITY_VALUES)[number];

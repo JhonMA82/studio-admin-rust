@@ -322,6 +322,15 @@ body {
   --error: var(--destructive);
   --focus: var(--ring);
   --selected: var(--accent);
+  --pending: var(--info);
+  --chart-grid: oklch(0.922 0 0);
+  --chart-axis: oklch(0.556 0 0);
+  --chart-seq-1: oklch(0.85 0.08 240);
+  --chart-seq-2: oklch(0.72 0.12 240);
+  --chart-seq-3: oklch(0.6 0.15 240);
+  --chart-seq-4: oklch(0.48 0.17 240);
+  --chart-seq-5: oklch(0.36 0.18 240);
+
 }
 
 .dark {
@@ -334,6 +343,15 @@ body {
   --error: var(--destructive);
   --focus: var(--ring);
   --selected: var(--accent);
+  --pending: var(--info);
+  --chart-grid: oklch(1 0 0 / 10%);
+  --chart-axis: oklch(0.708 0 0);
+  --chart-seq-1: oklch(0.88 0.06 240);
+  --chart-seq-2: oklch(0.78 0.1 240);
+  --chart-seq-3: oklch(0.68 0.13 240);
+  --chart-seq-4: oklch(0.58 0.15 240);
+  --chart-seq-5: oklch(0.48 0.16 240);
+
 }
 
 /* Density: compact (min control 28px, WCAG target-size AA floor is 24px) */
@@ -369,3 +387,29 @@ body {
 [data-density="comfortable"] [data-slot="sidebar-menu-button"] { min-height: 2.5rem; }
 [data-density="comfortable"] [data-slot="dialog-content"] { padding: 1.75rem; }
 [data-density="comfortable"] [data-slot="field"] { gap: 0.875rem; }
+/* Typography scale, weights, chart grid/axis, disabled opacity and motion (Stage 3.1) */
+:root {
+  --text-scale: 1;
+  --leading: 1.5;
+  --tracking: 0em;
+  --motion-duration: 200ms;
+  --motion-easing: ease;
+  --disabled-opacity: 0.5;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+}
+body { font-size: calc(1rem * var(--text-scale)); line-height: var(--leading); letter-spacing: var(--tracking); }
+.font-normal { font-weight: var(--font-weight-normal); }
+.font-medium { font-weight: var(--font-weight-medium); }
+.font-semibold { font-weight: var(--font-weight-semibold); }
+.font-bold { font-weight: var(--font-weight-bold); }
+[disabled] { opacity: var(--disabled-opacity); }
+.recharts-cartesian-grid_line { stroke: var(--chart-grid); }
+.recharts-cartesian-axis-tick text { fill: var(--chart-axis); }
+[data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="button"] { transition-duration: var(--motion-duration); transition-timing-function: var(--motion-easing); }
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion="system"] *, :root[data-motion="system"] *::before, :root[data-motion="system"] *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

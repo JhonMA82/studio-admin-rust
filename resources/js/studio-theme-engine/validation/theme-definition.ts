@@ -24,6 +24,31 @@ export function validateTokenValue(token: string, value: unknown): string | null
   const v = value.trim();
   if (v.length === 0 || v.length > 220) return null;
   if (/url\(|expression|<|>|;|\{|javascript:/i.test(v)) return null;
+  if (token === "text-scale" || token === "leading" || token === "disabled-opacity") {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    if (token === "text-scale") return n >= 0.8 && n <= 1.3 ? v : null;
+    if (token === "leading") return n >= 1 && n <= 2 ? v : null;
+    return n >= 0.2 && n <= 1 ? v : null;
+  }
+  if (token === "tracking") {
+    const m = /^(-?\d+(?:\.\d+)?)(em|rem)$/.exec(v);
+    if (!m) return null;
+    const n = parseFloat(m[1]);
+    return n >= -0.05 && n <= 0.25 ? v : null;
+  }
+  if (token === "motion-duration") {
+    const m = /^(\d+)ms$/.exec(v);
+    return m && parseInt(m[1], 10) <= 1000 ? v : null;
+  }
+  if (token === "motion-easing") {
+    if (["linear", "ease", "ease-in", "ease-out", "ease-in-out"].indexOf(v) >= 0) return v;
+    return /^cubic-bezier\(\s*-?[\d.]+\s*(,\s*-?[\d.]+\s*){3}\)$/.test(v) ? v : null;
+  }
+  if (token.indexOf("font-weight-") === 0) {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 100 && n <= 900 ? v : null;
+  }
   if (COLOR_TOKENS.indexOf(token) >= 0) return COLOR_PATTERN.test(v) ? v : null;
   if (token === "radius") {
     const m = RADIUS_PATTERN.exec(v);

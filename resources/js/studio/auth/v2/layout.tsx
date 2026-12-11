@@ -6,18 +6,20 @@ import { Command } from 'lucide-react';
 
 import { Separator } from '@/studio/components/ui/separator';
 import { APP_CONFIG } from '@/studio/config/app-config';
+import { useBrandingConfig } from '@/studio-theme-engine/react/branding';
 
 export default function Layout({ children }: Readonly<{ children: ReactNode }>) {
     const {
         props: { name },
     } = usePage<SharedProps>();
+    const branding = useBrandingConfig();
     return (
         <main>
             <div className="grid h-dvh justify-center p-2 lg:grid-cols-2">
                 <div className="bg-primary relative order-2 hidden h-full rounded-3xl lg:flex">
                     <div className="text-primary-foreground absolute top-10 space-y-1 px-10">
                         <Command className="size-10" />
-                        <h1 className="text-2xl font-medium">{name || APP_CONFIG.name}</h1>
+                        <h1 className="text-2xl font-medium">{branding.name || name || APP_CONFIG.name}</h1>
                         <p className="text-sm">Design. Build. Launch. Repeat.</p>
                     </div>
 
