@@ -1,6 +1,7 @@
 
 import type { ThemeDefinition, ThemeTokenMap } from "../contracts/themes";
 import { validateThemeDefinition, validateTokenValue } from "../validation/theme-definition";
+import { resolveThemeDefinition, type ThemeParentMap } from "../resolver/resolve";
 import { isRecord, type ValidationResult } from "../validation/validate";
 
 export function serializeTheme(theme: ThemeDefinition): string {
@@ -83,4 +84,14 @@ export function exportThemeCss(theme: ThemeDefinition): string {
 
 export function themeDownloadFilename(theme: ThemeDefinition, ext: string): string {
   return theme.id + "." + ext;
+}
+
+/** Serialize a fully resolved theme: output has no extends and does not
+ *  need its parent chain to be applied or re-imported. */
+export function serializeResolvedTheme(theme: ThemeDefinition, parents: ThemeParentMap): string {
+  return serializeTheme(resolveThemeDefinition(theme, parents));
+}
+
+export function exportResolvedThemeCss(theme: ThemeDefinition, parents: ThemeParentMap): string {
+  return exportThemeCss(resolveThemeDefinition(theme, parents));
 }

@@ -9,6 +9,7 @@ import {
   type StoredPreferences,
 } from "../contracts/preferences";
 import { sanitizeStoredPreferences, validateAppearancePreferences, type ValidationResult } from "../validation/validate";
+import type { ThemeDefinition, ThemeTokenMap } from "../contracts/themes";
 
 export interface MigrationResult {
   stored: StoredPreferences;
@@ -86,4 +87,66 @@ export function diffPreferences(before: PreferenceValueMap, after: PreferenceVal
     if (before[key] !== after[key]) (diff as Record<string, unknown>)[key] = after[key];
   }
   return diff;
+}
+export type ThemeParentMap = ReadonlyMap<string, ThemeDefinition> | Record<string, ThemeDefinition>;
+
+function parentThemeOf(parents: ThemeParentMap, id: string): ThemeDefinition | undefined {
+  return parents instanceof Map ? parents.get(id) : (parents as Record<string, ThemeDefinition>)[id];
+}
+
+/**
+ * Flatten a theme by walking its extends chain root-to-leaf. Child tokens
+ * override parent tokens per bucket. Throws on a missing parent or an
+ * inheritance cycle. The result carries no extends field and is fully
+ * self-contained once every ancestor was supplied.
+ */
+export function resolveThemeDefinition(theme: ThemeDefinition, parents: ThemeParentMap): ThemeDefinition {
+  const chain: ThemeDefinition[] = [];
+  const seen = new Set<string>();
+  let current: ThemeDefinition | undefined = theme;
+  while (current) {
+    if (seen.has(current.id)) {
+      throw new Error("Circular theme inheritance: " + [...seen, current.id].join(" -> "));
+    }
+    seen.add(current.id);
+    chain.push(current);
+    const parentId = current.extends;
+    if (!parentId) break;
+    const parent = parentThemeOf(parents, parentId);
+    if (!parent) throw new Error("Missing parent theme: " + parentId + " (required by " + current.id + ")");
+    current = parent;
+  }
+  const merged: ThemeDefinition["tokens"] = { light: {}, dark: {}, shared: {} };
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const def = chain[i];
+    for (const bucket of ["shared", "light", "dark"] as const) {
+      Object.assign(merged[bucket] as ThemeTokenMap, def.tokens[bucket]);
+    }
+  }
+  return { schemaVersion: 1, id: theme.id, name: theme.name, tokens: merged };
+}
+
+/** Resolve every stored theme against stored customs plus optional extra parents
+ *  (e.g. preset definitions captured from CSS). Unresolvable themes are dropped
+ *  with an issue instead of failing the whole set. */
+export function resolveStoredThemes(
+  themes: ThemeDefinition[],
+  extraParents?: ThemeParentMap,
+): { themes: ThemeDefinition[]; issues: string[] } {
+  const byId = new Map<string, ThemeDefinition>();
+  if (extraParents) {
+    const entries = extraParents instanceof Map ? extraParents.entries() : Object.entries(extraParents);
+    for (const [id, def] of entries) byId.set(id, def);
+  }
+  for (const theme of themes) byId.set(theme.id, theme);
+  const resolved: ThemeDefinition[] = [];
+  const issues: string[] = [];
+  for (const theme of themes) {
+    try {
+      resolved.push(resolveThemeDefinition(theme, byId));
+    } catch (error) {
+      issues.push(theme.id + ": " + (error instanceof Error ? error.message : String(error)));
+    }
+  }
+  return { themes: resolved, issues };
 }

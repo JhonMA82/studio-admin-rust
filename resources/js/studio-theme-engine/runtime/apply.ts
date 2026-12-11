@@ -1,7 +1,8 @@
 
 import { PREFERENCE_REGISTRY, type PreferenceKey, type PreferenceValueMap } from "../contracts/preferences";
 import { THEME_TOKEN_NAMES, type ResolvedThemeMode, type ThemeDefinition, type ThemeMode } from "../contracts/themes";
-import { findCustomTheme } from "../persistence/custom-themes";
+import { findCustomTheme, loadCustomThemesSync } from "../persistence/custom-themes";
+import { resolveThemeDefinition } from "../resolver/resolve";
 import { applyBranding, loadBrandingSync } from "../branding/branding";
 
 export function resolveThemeMode(mode: ThemeMode, prefersDark?: boolean): ResolvedThemeMode {
@@ -78,7 +79,16 @@ export function applyCustomThemeTokens(theme: ThemeDefinition | null, mode: Reso
 
 export function applyActiveTheme(values: PreferenceValueMap, resolved: ResolvedThemeMode): void {
   const custom = findCustomTheme(values.theme_preset);
-  applyCustomThemeTokens(custom, resolved);
+  let theme = custom;
+  if (custom && custom.extends) {
+    try {
+      const pool = new Map(loadCustomThemesSync().map(function (t) { return [t.id, t] as const; }));
+      theme = resolveThemeDefinition(custom, pool);
+    } catch {
+      theme = custom;
+    }
+  }
+  applyCustomThemeTokens(theme, resolved);
   applyBranding(loadBrandingSync());
 }
 

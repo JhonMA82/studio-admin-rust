@@ -44,6 +44,9 @@ export interface ThemeDefinition {
   schemaVersion: 1;
   id: string;
   name: string;
+  /** Optional parent theme id. Resolution merges ancestor tokens root-to-leaf;
+   *  the exported/resolved form never carries this field. */
+  extends?: string;
   tokens: {
     light: ThemeTokenMap;
     dark: ThemeTokenMap;

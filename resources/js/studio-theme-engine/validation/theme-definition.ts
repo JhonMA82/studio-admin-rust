@@ -59,6 +59,13 @@ function createThemeValidation(
     const id = typeof input.id === "string" ? input.id : "";
     if (!THEME_ID_PATTERN.test(id)) issues.push("invalid theme id");
     if (builtinIds.includes(id)) issues.push("builtin theme ids are immutable and cannot be imported/registered as custom");
+    let extendsId: string | undefined;
+    if (input.extends !== undefined) {
+      const ext = input.extends;
+      if (typeof ext !== "string" || !THEME_ID_PATTERN.test(ext)) issues.push("invalid extends theme id");
+      else if (ext === id) issues.push("theme cannot extend itself");
+      else extendsId = ext;
+    }
     const name = typeof input.name === "string" ? input.name.trim() : "";
     if (name.length < 1 || name.length > 80 || /[<>]/.test(name)) issues.push("invalid theme name");
     if (!isRecord(input.tokens)) {
@@ -71,7 +78,7 @@ function createThemeValidation(
     const shared = sanitizeTokenMap(input.tokens.shared, "shared", issues);
     const total = Object.keys(light).length + Object.keys(dark).length + Object.keys(shared).length;
     if (total === 0) issues.push("theme must define at least one token");
-    return { value: { schemaVersion: 1, id: id, name: name, tokens: { light: light, dark: dark, shared: shared } }, issues: issues };
+    return { value: { schemaVersion: 1, id: id, name: name, ...(extendsId ? { extends: extendsId } : {}), tokens: { light: light, dark: dark, shared: shared } }, issues: issues };
   }
 
   function parseStoredThemes(raw: string | null, limit: number): ThemeDefinition[] {
