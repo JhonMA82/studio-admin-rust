@@ -29,7 +29,7 @@ function createThemeValidation({
   }
 
   const THEME_ID_PATTERN = /^[a-z0-9][a-z0-9-_]{0,63}$/;
-  const COLOR_PATTERN = /^(#[0-9a-f]{3}|#[0-9a-f]{4}|#[0-9a-f]{6}|#[0-9a-f]{8}|oklch\([^)]*\)|oklab\([^)]*\)|rgb\([^)]*\)|rgba\([^)]*\)|hsl\([^)]*\)|hsla\([^)]*\)|var\(--[a-z][a-z0-9-]*\)|transparent|currentcolor)$/i;
+  const COLOR_PATTERN = /^(#[0-9a-f]{3}|#[0-9a-f]{4}|#[0-9a-f]{6}|#[0-9a-f]{8}|(?:oklch|oklab|lch|lab|rgb|rgba|hsl|hsla|color)\([-+\d.%\s,/a-z]+\)|var\(--[a-z][a-z0-9-]*\)|transparent|currentcolor)$/i;
   const RADIUS_PATTERN = /^(\d+(?:\.\d+)?)(rem|px)$/;
   const FONT_VAR_PATTERN = /^var\(--font-[a-z0-9-]+\)$/;
   const FONT_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9 _-]{0,60}$/;
