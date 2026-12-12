@@ -281,31 +281,31 @@ export function ThemeStudio() {
     return { values: s.values, resolved: s.resolvedThemeMode, setPreference: s.setPreference };
   }));
   const [customs, setCustoms] = useState<ThemeDefinition[]>([]);
-  const [persistedDraft] = useState<PersistedEditorDraft | null>(readPersistedEditorDraft);
+  const persistedRef = useRef<PersistedEditorDraft | null>(null);
   const hydratedForRef = useRef<string | null>(null);
-  const [selectedIdOverride, setSelectedId] = useState<string | null>(function () { return persistedDraft?.selectedId ?? null; });
+  const [selectedIdOverride, setSelectedId] = useState<string | null>(null);
   const selectedId = selectedIdOverride ?? prefs.values.theme_preset;
-  const [draft, setDraft] = useState<ThemeDefinition | null>(function () { return persistedDraft?.draft ? cloneDef(persistedDraft.draft) : null; });
-  const [savedSnapshot, setSavedSnapshot] = useState<string>(function () { return persistedDraft?.savedSnapshot ?? ""; });
+  const [draft, setDraft] = useState<ThemeDefinition | null>(null);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>("");
   const [previewMode, setPreviewMode] = useState<string>("light");
   const contrastMode: Mode = previewMode === "dark" ? "dark" : "light";
-  const [applyToApp, setApplyToApp] = useState(function () { return persistedDraft?.applyToApp ?? false; });
-  const [level, setLevel] = useState<EditorLevel>(function () { return persistedDraft?.level ?? "advanced"; });
-  const [draftFontOverride, setDraftFont] = useState<string | null>(function () { return persistedDraft?.font ?? null; });
+  const [applyToApp, setApplyToApp] = useState(false);
+  const [level, setLevel] = useState<EditorLevel>("advanced");
+  const [draftFontOverride, setDraftFont] = useState<string | null>(null);
   const draftFont = draftFontOverride ?? prefs.values.font;
-  const [draftDensityOverride, setDraftDensity] = useState<string | null>(function () { return persistedDraft?.density ?? null; });
+  const [draftDensityOverride, setDraftDensity] = useState<string | null>(null);
   const draftDensity = draftDensityOverride ?? prefs.values.density;
-  const [draftLayoutOverride, setDraftLayout] = useState<string | null>(function () { return persistedDraft?.layout ?? null; });
+  const [draftLayoutOverride, setDraftLayout] = useState<string | null>(null);
   const draftLayout = draftLayoutOverride ?? prefs.values.layout;
-  const [draftModeOverride, setDraftMode] = useState<string | null>(function () { return persistedDraft?.mode ?? null; });
+  const [draftModeOverride, setDraftMode] = useState<string | null>(null);
   const draftMode = draftModeOverride ?? prefs.values.theme_mode;
-  const [draftMotionOverride, setDraftMotion] = useState<string | null>(function () { return persistedDraft?.motion ?? null; });
+  const [draftMotionOverride, setDraftMotion] = useState<string | null>(null);
   const draftMotion = draftMotionOverride ?? prefs.values.motion;
   const [past, setPast] = useState<string[]>([]);
   const [future, setFuture] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [branding, setBranding] = useState<BrandingConfig>(function () { return persistedDraft?.branding ?? { name: "" }; });
+  const [branding, setBranding] = useState<BrandingConfig>({ name: "" });
 
   const isCustom = customs.some(function (t) { return t.id === selectedId; });
   const dirty = draft !== null && savedSnapshot !== "" && JSON.stringify(draft) !== savedSnapshot;
@@ -325,24 +325,58 @@ export function ThemeStudio() {
     setError(null);
   }
 
+  // Hydrate the persisted draft after mount only: the initial render must match
+  // SSR output exactly (reading sessionStorage in useState initializers caused
+  // React hydration error #418 for returning users).
   useEffect(function () {
-    setCustoms(loadCustomThemesSync());
-    setBranding(loadBrandingSync());
+    const persisted = readPersistedEditorDraft();
+    if (!persisted) { hydrationDoneRef.current = true; return; }
+    persistedRef.current = persisted;
+    if (persisted.selectedId) setSelectedId(persisted.selectedId);
+    if (persisted.draft) {
+      hydratedForRef.current = persisted.draft.id;
+      setDraft(cloneDef(persisted.draft));
+    }
+    setSavedSnapshot(persisted.savedSnapshot);
+    setDraftFont(persisted.font);
+    setDraftDensity(persisted.density);
+    setDraftLayout(persisted.layout);
+    setDraftMode(persisted.mode);
+    setDraftMotion(persisted.motion);
+    setBranding(persisted.branding);
+    setApplyToApp(persisted.applyToApp);
+    setLevel(persisted.level);
+    hydrationDoneRef.current = true;
   }, []);
 
   useEffect(function () {
-    if (persistedDraft?.draft && persistedDraft.draft.id === selectedId && hydratedForRef.current !== selectedId) {
-      hydratedForRef.current = selectedId;
-      setDraft(cloneDef(persistedDraft.draft));
-      setSavedSnapshot(persistedDraft.savedSnapshot);
-      return;
+    setCustoms(loadCustomThemesSync());
+    if (!persistedRef.current) setBranding(loadBrandingSync());
+  }, []);
+
+  const hydrationInitRef = useRef(false);
+  useEffect(function () {
+    if (!hydrationInitRef.current) {
+      hydrationInitRef.current = true;
+      // First run happens before the hydrate effect above has applied the
+      // persisted selection; skip it so it cannot overwrite the draft.
+      if (persistedRef.current) return;
     }
+    if (hydratedForRef.current && hydratedForRef.current !== selectedId) hydratedForRef.current = null;
+    if (hydratedForRef.current === selectedId) return;
     loadDraftFor(selectedId, customs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, customs]);
 
   // Unsaved draft survives navigation to other showcase examples (same tab session).
+  // Never overwrite a stored draft with the pre-hydration initial state: on
+  // mount this effect runs with draft=null before the hydrate effect state
+  // flushes, and writing then would destroy the persisted draft (this also
+  // broke StrictMode remounts, whose second hydrate read the clobbered value).
+  const hydrationDoneRef = useRef(false);
   useEffect(function () {
+    if (!hydrationDoneRef.current) return;
+    if (persistedRef.current?.draft && !draft) return;
     try {
       const payload: PersistedEditorDraft = {
         draft, savedSnapshot, selectedId,
