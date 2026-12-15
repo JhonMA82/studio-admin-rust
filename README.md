@@ -2,6 +2,25 @@
 
 Aplicación administrativa limpia construida sobre **Studio Design System**: shell, navegación, layouts, runtime de apariencia, Theme Engine con presets, importación de Design Profiles y Theme Studio incluidos. Sin módulos demostrativos: los dashboards, apps canónicas y galería completa viven en **Studio Showcase** (repositorio `studio-design-system`, carpeta `apps/showcase/`).
 
+## Capturas
+
+Capturas reales del starter limpio común (tomadas de Next.js); el shell, los tokens y el Theme Studio son idénticos en los cuatro stacks.
+
+| Panel | Clientes |
+| --- | --- |
+| <img src="media/dashboard.png" alt="Panel limpio" width="100%" /> | <img src="media/customers.png" alt="Clientes" width="100%" /> |
+| **Theme Studio** | **Login** |
+| <img src="media/theme-studio.png" alt="Theme Studio" width="100%" /> | <img src="media/login.png" alt="Login" width="100%" /> |
+
+<details>
+<summary>Modo oscuro</summary>
+
+![Panel en modo oscuro](media/dashboard-dark.png)
+
+</details>
+
+---
+
 ## Stack
 
 - Laravel Rust + Inertia React 3 + TypeScript (Vite)
