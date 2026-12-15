@@ -50,3 +50,14 @@ Una sola fuente de verdad: https://github.com/JhonMA82/studio-design-system
 (contrato de tokens, Theme Engine, patrones, registry `@studio`, skills de agente y Reference Matrix generada). Las capacidades bajo demanda —calendario, kanban, chat, correo, file manager, gráficas especializadas— se instalan desde el registry o se construyen como dominio; no vienen preinstaladas.
 
 Este repositorio es un GitHub Template: úsalo para crear aplicaciones nuevas y concentra tu trabajo en el dominio.
+
+## Créditos
+
+El frontend y el sistema visual de este template se construyen sobre **Studio Admin**, el trabajo de **Mohammed Arham Khan** ([@arhamkhnz](https://github.com/arhamkhnz)), publicado bajo licencia MIT. El backend utiliza el framework Laravel Go/Rust correspondiente.
+
+- Plantilla original Next.js: [next-shadcn-admin-dashboard](https://github.com/arhamkhnz/next-shadcn-admin-dashboard)
+- Núcleo visual Base UI utilizado por este starter: [next-shadcn-admin-dashboard-baseui](https://github.com/arhamkhnz/next-shadcn-admin-dashboard-baseui)
+
+Copyright (c) Mohammed Arham Khan. La procedencia por commit y la atribución completa están en el repositorio central: [studio-design-system/docs/audit/upstream-provenance.md](https://github.com/JhonMA82/studio-design-system/blob/main/docs/audit/upstream-provenance.md). Este repositorio conserva su aviso de licencia MIT.
+
+
