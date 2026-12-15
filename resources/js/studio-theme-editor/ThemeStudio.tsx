@@ -26,6 +26,7 @@ import { checkContrast, parseColor } from "@/studio-theme-engine/accessibility/c
 import { applyBranding, loadBrandingSync, saveBranding, type BrandingConfig } from "@/studio-theme-engine/branding/branding";
 import { validateThemeDefinition } from "@/studio-theme-engine/validation/theme-definition";
 import { parseDesignProfileJson, serializeDesignProfile } from "@/studio-theme-engine/validation/profiles";
+import { fullyResolvedThemeDefinition, resolveThemeWithBuiltins } from "@/studio-theme-engine/resolver/resolve";
 import type { DesignProfile } from "@/studio-theme-engine/contracts/profiles";
 
 type Mode = "light" | "dark";
@@ -66,10 +67,18 @@ function uniqueId(base: string, existing: string[]): string {
   return candidate;
 }
 
-function effectiveTokens(def: ThemeDefinition | null, mode: Mode): Record<string, string> {
+function effectiveTokens(def: ThemeDefinition | null, mode: Mode, customThemes: ThemeDefinition[] = []): Record<string, string> {
   const defaults = mode === "dark" ? DEFAULT_TOKENS_DARK : DEFAULT_TOKENS_LIGHT;
   if (!def) return { ...defaults };
-  return { ...defaults, ...def.tokens.shared, ...(mode === "dark" ? def.tokens.dark : def.tokens.light) };
+  let source = def;
+  if (def.extends) {
+    try {
+      source = resolveThemeWithBuiltins(def, customThemes);
+    } catch {
+      source = def;
+    }
+  }
+  return { ...defaults, ...source.tokens.shared, ...(mode === "dark" ? source.tokens.dark : source.tokens.light) };
 }
 
 function captureComputedTokens(): Record<string, string> {
@@ -400,7 +409,7 @@ export function ThemeStudio() {
   }, [applyToApp, draft, prefs.resolved, draftDensity]);
 
   function scopedVarsFor(mode: Mode): React.CSSProperties {
-    const tokens = effectiveTokens(draft, mode);
+    const tokens = effectiveTokens(draft, mode, customs);
     const style: Record<string, string> = {};
     for (const key of Object.keys(tokens)) style["--" + key] = tokens[key];
     if (draftFont) {
@@ -411,8 +420,8 @@ export function ThemeStudio() {
   }
 
   const contrastChecks = useMemo(function () {
-    return checkContrast(effectiveTokens(draft, contrastMode));
-  }, [draft, contrastMode]);
+    return checkContrast(effectiveTokens(draft, contrastMode, customs));
+  }, [draft, contrastMode, customs]);
   const contrastFailures = contrastChecks.filter(function (c) { return !c.passesAA; });
   const visibleTokenGroups = TOKEN_GROUPS.filter(function (g) {
     if (level === "expert") return true;
@@ -479,11 +488,25 @@ export function ThemeStudio() {
     const sourceName = draft ? draft.name : (THEME_PRESET_OPTIONS.find(function (p) { return p.value === selectedId; }) || { label: selectedId }).label;
     const baseId = slugify(sourceName + " copy");
     const id = uniqueId(baseId, existingIds);
+    let tokens: ThemeDefinition["tokens"];
+    if (draft) {
+      if (draft.extends) {
+        try {
+          tokens = fullyResolvedThemeDefinition(draft, customs).tokens;
+        } catch {
+          tokens = cloneDef(draft).tokens;
+        }
+      } else {
+        tokens = cloneDef(draft).tokens;
+      }
+    } else {
+      tokens = capturePresetTokens(selectedId);
+    }
     const def: ThemeDefinition = {
       schemaVersion: 1,
       id,
       name: sourceName + " copy",
-      tokens: draft ? cloneDef(draft).tokens : capturePresetTokens(selectedId),
+      tokens,
     };
     try {
       upsertCustomTheme(def);
@@ -512,6 +535,7 @@ export function ThemeStudio() {
   function resetDraft() {
     mutateDraft(function (next) {
       next.tokens = { light: { ...DEFAULT_TOKENS_LIGHT }, dark: { ...DEFAULT_TOKENS_DARK }, shared: { radius: "0.625rem" } } as unknown as ThemeDefinition["tokens"];
+      delete next.extends;
     });
     setNotice("Borrador restablecido a los valores por defecto.");
   }
@@ -543,6 +567,8 @@ export function ThemeStudio() {
     setDraftMode(prefs.values.theme_mode);
     setDraftMotion(prefs.values.motion);
     setApplyToApp(false);
+    setPast([]);
+    setFuture([]);
     setNotice("Draft changes discarded.");
   }
 
@@ -572,7 +598,19 @@ export function ThemeStudio() {
   }
 
   function exportState(): ThemeDefinition | null {
-    if (draft) return draft;
+    if (draft) {
+      try {
+        return fullyResolvedThemeDefinition(draft, customs);
+      } catch {
+        try {
+          const withoutParent = cloneDef(draft);
+          delete withoutParent.extends;
+          return fullyResolvedThemeDefinition(withoutParent, []);
+        } catch {
+          return cloneDef(draft);
+        }
+      }
+    }
     const captured = captureComputedTokens();
     return { schemaVersion: 1, id: selectedId, name: selectedId, tokens: { light: captured, dark: {}, shared: {} } };
   }
@@ -580,7 +618,8 @@ export function ThemeStudio() {
   async function handleImportFile(file: File) {
     const text = await file.text();
     const trimmed = text.trim();
-    const fallbackId = uniqueId(slugify(file.name.replace(/\.[^.]+$/, "")), customs.map(function (t) { return t.id; }));
+    const existingIds = customs.map(function (t) { return t.id; }).concat(THEME_PRESET_OPTIONS.map(function (p) { return p.value; }));
+    const fallbackId = uniqueId(slugify(file.name.replace(/\.[^.]+$/, "")), existingIds);
     const checked = trimmed.startsWith("{")
       ? parseThemeJsonImport(text)
       : parseThemeCssImport(text, fallbackId, file.name.replace(/\.[^.]+$/, ""));
@@ -610,7 +649,7 @@ export function ThemeStudio() {
     if (!s) return null;
     return {
       schemaVersion: 1,
-      id: s.id + "-profile",
+      id: s.id.slice(0, 56) + "-profile",
       name: s.name,
       appearance: {
         themeId: s.id,
@@ -640,22 +679,53 @@ export function ThemeStudio() {
     }
     const profile = checked.value;
     try {
+      let availableThemes = customs;
       if (profile.theme) {
         upsertCustomTheme(profile.theme);
-        setCustoms(loadCustomThemesSync());
+        availableThemes = loadCustomThemesSync();
+        setCustoms(availableThemes);
         setSelectedId(profile.theme.id);
         setDraft(cloneDef(profile.theme));
         setSavedSnapshot(JSON.stringify(profile.theme));
       }
-      if (profile.appearance?.typographyId) setDraftFont(profile.appearance.typographyId);
-      if (profile.appearance?.densityId) setDraftDensity(profile.appearance.densityId);
-      if (profile.appearance?.layoutId) setDraftLayout(profile.appearance.layoutId);
-      if (profile.appearance?.mode) setDraftMode(profile.appearance.mode);
-      if (profile.appearance?.motion) setDraftMotion(profile.appearance.motion);
+      const appearance = profile.appearance;
+      if (appearance?.typographyId) {
+        setDraftFont(appearance.typographyId);
+        prefs.setPreference("font", appearance.typographyId);
+      }
+      if (appearance?.densityId) {
+        setDraftDensity(appearance.densityId);
+        prefs.setPreference("density", appearance.densityId);
+      }
+      if (appearance?.layoutId) {
+        setDraftLayout(appearance.layoutId);
+        prefs.setPreference("layout", appearance.layoutId);
+      }
+      if (appearance?.mode) {
+        setDraftMode(appearance.mode);
+        prefs.setPreference("theme_mode", appearance.mode);
+      }
+      if (appearance?.motion) {
+        setDraftMotion(appearance.motion);
+        prefs.setPreference("motion", appearance.motion);
+      }
+      if (appearance?.sidebarVariant) prefs.setPreference("sidebar_variant", appearance.sidebarVariant);
+      if (appearance?.sidebarCollapsible) prefs.setPreference("sidebar_collapsible", appearance.sidebarCollapsible);
+      if (appearance?.contentLayout) prefs.setPreference("content_layout", appearance.contentLayout);
+      if (appearance?.navbarStyle) prefs.setPreference("navbar_style", appearance.navbarStyle);
+      const wantedTheme = appearance?.themeId || profile.theme?.id;
+      const wantedThemeExists = !!wantedTheme && (
+        availableThemes.some(function (t) { return t.id === wantedTheme; }) ||
+        THEME_PRESET_OPTIONS.some(function (p) { return p.value === wantedTheme; })
+      );
+      if (wantedTheme && wantedThemeExists) {
+        if (!profile.theme) setSelectedId(wantedTheme);
+        prefs.setPreference("theme_preset", wantedTheme as typeof prefs.values.theme_preset);
+      }
       if (profile.branding) {
         saveBranding(profile.branding);
         setBranding(profile.branding);
-        refreshRootAfterBranding();
+        applyBranding(profile.branding);
       }
       setNotice("Design Profile aplicado: " + profile.id);
       setError(null);
@@ -664,9 +734,7 @@ export function ThemeStudio() {
     }
   }
   function refreshRootAfterBranding() {
-    document.documentElement.style.removeProperty("--primary");
-    document.documentElement.style.removeProperty("--primary-foreground");
-    applyActiveTheme(prefs.values, prefs.resolved);
+    applyBranding(loadBrandingSync());
   }
 
   function handleBrandingFile(field: "logoLight" | "logoDark" | "logoReduced" | "favicon", file: File) {
@@ -699,7 +767,7 @@ export function ThemeStudio() {
     setNotice("Branding cleared.");
   }
 
-  const effective = effectiveTokens(draft, contrastMode);
+  const effective = effectiveTokens(draft, contrastMode, customs);
 
   function renderTokenRow(token: string) {
     const raw = draft ? ((contrastMode === "dark" ? draft.tokens.dark : draft.tokens.light)[token as ThemeTokenName] || draft.tokens.shared[token as ThemeTokenName] || "") : "";

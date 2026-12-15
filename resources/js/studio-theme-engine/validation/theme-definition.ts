@@ -14,7 +14,7 @@ import type { ValidationResult } from "./validate";
 // The bootstrap embeds this factory via buildThemeValidationExpression().
 // Keep it self-contained: every dependency arrives as a parameter.
 function createThemeValidation(
-  { THEME_TOKEN_NAMES, builtinIds }: {
+  { COLOR_TOKENS, THEME_TOKEN_NAMES, builtinIds }: {
     COLOR_TOKENS: readonly string[];
     FONT_TOKENS: readonly string[];
     SHADOW_TOKENS: readonly string[];
@@ -42,12 +42,18 @@ function createThemeValidation(
         continue;
       }
       const valid = validateTokenValue(key, input[key]);
-      if (valid === null) issues.push("invalid value dropped: " + where + "." + key);
-      else (out as Record<string, string>)[key] = valid;
-    }
-    for (const token of findCircularTokenReferences(out as Record<string, string>)) {
-      delete (out as Record<string, string>)[token];
-      issues.push("circular token reference dropped: " + where + "." + token);
+      if (valid === null) {
+        issues.push("invalid value dropped: " + where + "." + key);
+        continue;
+      }
+      if ((COLOR_TOKENS as readonly string[]).indexOf(key) >= 0) {
+        const reference = /^var\(--([a-z][a-z0-9-]*)\)$/i.exec(valid);
+        if (reference && (COLOR_TOKENS as readonly string[]).indexOf(reference[1].toLowerCase()) < 0) {
+          issues.push("invalid color reference dropped: " + where + "." + key);
+          continue;
+        }
+      }
+      (out as Record<string, string>)[key] = valid;
     }
     return out;
   }
@@ -76,6 +82,23 @@ function createThemeValidation(
     const light = sanitizeTokenMap(input.tokens.light, "light", issues);
     const dark = sanitizeTokenMap(input.tokens.dark, "dark", issues);
     const shared = sanitizeTokenMap(input.tokens.shared, "shared", issues);
+    const dropCircular = function (where: string, modeMap: ThemeTokenMap): void {
+      const merged = Object.assign({}, shared, modeMap);
+      for (const token of findCircularTokenReferences(merged as Record<string, string>)) {
+        let removed = false;
+        if (Object.hasOwn(modeMap, token)) {
+          delete (modeMap as Record<string, string>)[token];
+          removed = true;
+        }
+        if (Object.hasOwn(shared, token)) {
+          delete (shared as Record<string, string>)[token];
+          removed = true;
+        }
+        if (removed) issues.push("circular token reference dropped: " + where + "." + token);
+      }
+    };
+    dropCircular("light", light);
+    dropCircular("dark", dark);
     const total = Object.keys(light).length + Object.keys(dark).length + Object.keys(shared).length;
     if (total === 0) issues.push("theme must define at least one token");
     return { value: { schemaVersion: 1, id: id, name: name, ...(extendsId ? { extends: extendsId } : {}), tokens: { light: light, dark: dark, shared: shared } }, issues: issues };

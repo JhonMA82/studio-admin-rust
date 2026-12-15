@@ -3,6 +3,7 @@ export const STUDIO_THEME_ENGINE_VERSION = "1.2.0";
 export * from "./contracts/fonts";
 export * from "./contracts/layout";
 export * from "./contracts/themes";
+export * from "./contracts/presets";
 export * from "./contracts/preferences";
 export * from "./contracts/profiles";
 export * from "./validation/validate";

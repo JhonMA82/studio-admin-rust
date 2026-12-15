@@ -29,7 +29,10 @@ export function ResourceForm(props: ResourceFormProps) {
           <AlertTitle>Please fix the following</AlertTitle>
           <AlertDescription>
             <ul className="list-disc pl-4">
-              {props.errors.map(function (err) { return <li key={err}>{err}</li>; })}
+              {props.errors.map(function (err, index) {
+                // biome-ignore lint/suspicious/noArrayIndexKey: duplicate error strings are possible; position disambiguates
+                return <li key={err + "-" + index}>{err}</li>;
+              })}
             </ul>
           </AlertDescription>
         </Alert>

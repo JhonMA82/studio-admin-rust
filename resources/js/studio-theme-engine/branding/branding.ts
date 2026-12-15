@@ -74,22 +74,106 @@ export function saveBranding(config: BrandingConfig, storage?: StorageLike | nul
   return checked.value;
 }
 
+interface SavedInlineProperty {
+  value: string;
+  priority: string;
+}
+
+interface FaviconSnapshot {
+  link: HTMLLinkElement | null;
+  href: string;
+  existed: boolean;
+}
+
+interface AppliedBrandingState {
+  primary: SavedInlineProperty | null;
+  primaryForeground: SavedInlineProperty | null;
+  title: string | null;
+  favicon: FaviconSnapshot | null;
+}
+
+const appliedBrandingState = new WeakMap<Document, AppliedBrandingState>();
+
+function emptyBrandingState(): AppliedBrandingState {
+  return { primary: null, primaryForeground: null, title: null, favicon: null };
+}
+
+function restoreInlineProperty(style: CSSStyleDeclaration, name: string, saved: SavedInlineProperty): void {
+  if (saved.value) style.setProperty(name, saved.value, saved.priority);
+  else style.removeProperty(name);
+}
+
+function findFaviconLink(d: Document): HTMLLinkElement | null {
+  return d.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
+}
+
 export function applyBranding(config: BrandingConfig, doc?: Document): void {
   const d = doc || (typeof document !== "undefined" ? document : null);
   if (!d || !d.documentElement) return;
   const root = d.documentElement;
+  const state = appliedBrandingState.get(d) || emptyBrandingState();
+
   if (config.usePrimaryColor && config.primaryColor) {
+    if (!state.primary) {
+      state.primary = {
+        value: root.style.getPropertyValue("--primary"),
+        priority: root.style.getPropertyPriority("--primary"),
+      };
+    }
+    if (!state.primaryForeground) {
+      state.primaryForeground = {
+        value: root.style.getPropertyValue("--primary-foreground"),
+        priority: root.style.getPropertyPriority("--primary-foreground"),
+      };
+    }
     root.style.setProperty("--primary", config.primaryColor);
     root.style.setProperty("--primary-foreground", pickVisibleForeground(config.primaryColor));
+  } else {
+    if (state.primary) {
+      restoreInlineProperty(root.style, "--primary", state.primary);
+      state.primary = null;
+    }
+    if (state.primaryForeground) {
+      restoreInlineProperty(root.style, "--primary-foreground", state.primaryForeground);
+      state.primaryForeground = null;
+    }
   }
+
   if (config.favicon) {
-    let link = d.querySelector('link[rel="icon"]') as HTMLLinkElement | null;
+    if (!state.favicon) {
+      const existing = findFaviconLink(d);
+      state.favicon = { link: existing, href: existing ? existing.href : "", existed: existing !== null };
+    }
+    let link = findFaviconLink(d);
     if (!link) {
       link = d.createElement("link");
       link.rel = "icon";
       d.head.appendChild(link);
     }
     link.href = config.favicon;
+  } else if (state.favicon) {
+    const snapshot = state.favicon;
+    if (snapshot.existed && snapshot.link) {
+      snapshot.link.href = snapshot.href;
+    } else {
+      const current = findFaviconLink(d);
+      if (current && typeof current.remove === "function") current.remove();
+      else if (current && current.parentNode) current.parentNode.removeChild(current);
+    }
+    state.favicon = null;
   }
-  if (config.name) d.title = config.name;
+
+  if (config.name) {
+    if (state.title === null) state.title = d.title;
+    d.title = config.name;
+  } else if (state.title !== null) {
+    d.title = state.title;
+    state.title = null;
+  }
+
+  if (state.primary || state.primaryForeground || state.favicon || state.title !== null) {
+    appliedBrandingState.set(d, state);
+  } else {
+    appliedBrandingState.delete(d);
+  }
 }

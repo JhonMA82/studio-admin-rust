@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import {
   useTable,
   type ColumnDef,
@@ -65,12 +65,15 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
   const selectColumn: ColumnDef<PatternsTableFeatures, TData> = {
           id: "select",
           header: function ({ table }) {
+            const allSelected = table.getIsAllPageRowsSelected();
+            const someSelected = table.getIsSomePageRowsSelected();
             return (
               <input
                 type="checkbox"
                 aria-label="Select all rows on this page"
                 className="accent-[var(--primary)]"
-                checked={table.getIsAllPageRowsSelected()}
+                checked={allSelected}
+                ref={function (el) { if (el) el.indeterminate = someSelected && !allSelected; }}
                 onChange={function (e) { table.toggleAllPageRowsSelected(e.target.checked); }}
               />
             );
@@ -144,6 +147,23 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
     table.setPageIndex(0);
   }
 
+  function interactiveTarget(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest("button, a, input, select, textarea, [role='button'], [role='checkbox'], [role='link']") !== null;
+  }
+
+  function handleRowClick(event: ReactMouseEvent<HTMLTableRowElement>, row: TData) {
+    if (!props.onRowClick || interactiveTarget(event.target)) return;
+    props.onRowClick(row);
+  }
+
+  function handleRowKeyDown(event: ReactKeyboardEvent<HTMLTableRowElement>, row: TData) {
+    if (!props.onRowClick || event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      props.onRowClick(row);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-3" data-testid={props.testId || "data-table"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -193,8 +213,11 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>) {
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() ? "selected" : undefined}
-                    className={cn(props.onRowClick && "cursor-pointer")}
-                    onClick={props.onRowClick ? function () { props.onRowClick && props.onRowClick(row.original); } : undefined}
+                    data-clickable={props.onRowClick ? "true" : undefined}
+                    tabIndex={props.onRowClick ? 0 : undefined}
+                    className={cn(props.onRowClick && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50")}
+                    onClick={props.onRowClick ? function (event) { handleRowClick(event, row.original); } : undefined}
+                    onKeyDown={props.onRowClick ? function (event) { handleRowKeyDown(event, row.original); } : undefined}
                   >
                     {row.getVisibleCells().map(function (cell) {
                       return <TableCell key={cell.id}><table.FlexRender cell={cell} /></TableCell>;

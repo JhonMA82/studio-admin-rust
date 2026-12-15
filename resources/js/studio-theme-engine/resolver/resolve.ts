@@ -9,6 +9,8 @@ import {
   type StoredPreferences,
 } from "../contracts/preferences";
 import { sanitizeStoredPreferences, validateAppearancePreferences, type ValidationResult } from "../validation/validate";
+import { DEFAULT_TOKENS_DARK, DEFAULT_TOKENS_LIGHT } from "../contracts/tokens";
+import { BUILTIN_THEME_DEFINITIONS } from "../contracts/presets";
 import type { ThemeDefinition, ThemeTokenMap } from "../contracts/themes";
 
 export interface MigrationResult {
@@ -119,9 +121,15 @@ export function resolveThemeDefinition(theme: ThemeDefinition, parents: ThemePar
   const merged: ThemeDefinition["tokens"] = { light: {}, dark: {}, shared: {} };
   for (let i = chain.length - 1; i >= 0; i--) {
     const def = chain[i];
-    for (const bucket of ["shared", "light", "dark"] as const) {
-      Object.assign(merged[bucket] as ThemeTokenMap, def.tokens[bucket]);
+    // A child's shared override replaces inherited mode-specific values for
+    // the same token; mode-specific tokens of the same theme still win.
+    for (const token of Object.keys(def.tokens.shared)) {
+      delete (merged.light as Record<string, string>)[token];
+      delete (merged.dark as Record<string, string>)[token];
     }
+    Object.assign(merged.shared as ThemeTokenMap, def.tokens.shared);
+    Object.assign(merged.light as ThemeTokenMap, def.tokens.light);
+    Object.assign(merged.dark as ThemeTokenMap, def.tokens.dark);
   }
   return { schemaVersion: 1, id: theme.id, name: theme.name, tokens: merged };
 }
@@ -149,4 +157,48 @@ export function resolveStoredThemes(
     }
   }
   return { themes: resolved, issues };
+}
+
+/** Parent pool containing every builtin preset plus the stored custom themes. */
+export function createThemeParentMap(
+  customThemes: readonly ThemeDefinition[] = [],
+  includeBuiltins = true,
+): Map<string, ThemeDefinition> {
+  const map = new Map<string, ThemeDefinition>();
+  if (includeBuiltins) {
+    for (const [id, def] of Object.entries(BUILTIN_THEME_DEFINITIONS)) map.set(id, def);
+  }
+  for (const theme of customThemes) map.set(theme.id, theme);
+  return map;
+}
+
+/** Resolve a theme against the builtin presets and the supplied custom themes. */
+export function resolveThemeWithBuiltins(
+  theme: ThemeDefinition,
+  customThemes: readonly ThemeDefinition[] = [],
+): ThemeDefinition {
+  return resolveThemeDefinition(theme, createThemeParentMap(customThemes));
+}
+
+/**
+ * Flatten a theme through its inheritance chain and merge the default token
+ * maps so the result is a standalone, fully respected definition for export.
+ * Effective shared tokens are folded into both mode buckets and shared is
+ * cleared so light/dark always win when the result is applied.
+ */
+export function fullyResolvedThemeDefinition(
+  theme: ThemeDefinition,
+  customThemes: readonly ThemeDefinition[] = [],
+): ThemeDefinition {
+  const resolved = resolveThemeWithBuiltins(theme, customThemes);
+  return {
+    schemaVersion: 1,
+    id: resolved.id,
+    name: resolved.name,
+    tokens: {
+      light: { ...DEFAULT_TOKENS_LIGHT, ...resolved.tokens.shared, ...resolved.tokens.light },
+      dark: { ...DEFAULT_TOKENS_DARK, ...resolved.tokens.shared, ...resolved.tokens.dark },
+      shared: {},
+    },
+  };
 }

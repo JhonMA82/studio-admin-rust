@@ -1,8 +1,7 @@
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell } from "lucide-react";
 import { Button } from "@/studio/components/ui/button";
-import { cn } from "cn";
 
 export interface NotificationItemData {
   id: string;
@@ -39,11 +38,36 @@ export function NotificationItem(props: { item: NotificationItemData; onMarkRead
 
 export function NotificationCenter(props: NotificationCenterProps) {
   const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
   const unread = props.notifications.filter(function (n) { return !n.read; }).length;
+
+  useEffect(function () {
+    if (!open) return;
+    function onPointerDown(event: Event) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        if (buttonRef.current) buttonRef.current.focus();
+      }
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return function () {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
   let panel: ReactNode = null;
   if (open) {
     panel = (
-      <div className="absolute top-full right-0 z-50 mt-2 w-80 rounded-lg border bg-popover text-popover-foreground shadow-md" data-testid="notification-panel">
+      <div role="dialog" aria-label={props.label || "Notifications"} className="absolute top-full right-0 z-50 mt-2 w-80 rounded-lg border bg-popover text-popover-foreground shadow-md" data-testid="notification-panel">
         <div className="flex items-center justify-between border-b px-3 py-2">
           <span className="text-sm font-medium">{props.label || "Notifications"}</span>
           {props.onMarkAllRead ? (
@@ -61,16 +85,14 @@ export function NotificationCenter(props: NotificationCenterProps) {
     );
   }
   return (
-    <div className="relative">
-      <Button type="button" variant="outline" size="icon" aria-label={unread > 0 ? "Notifications, " + unread + " unread" : "Notifications"} data-testid="notification-center-button" onClick={function () { setOpen(!open); }}>
+    <div ref={containerRef} className="relative">
+      <Button ref={buttonRef} type="button" variant="outline" size="icon" aria-label={unread > 0 ? "Notifications, " + unread + " unread" : "Notifications"} aria-expanded={open} aria-haspopup="dialog" data-testid="notification-center-button" onClick={function () { setOpen(!open); }}>
         <Bell className="size-4" />
         {unread > 0 ? (
           <span className="bg-destructive absolute -top-1 -right-1 size-2.5 rounded-full" aria-hidden="true" />
         ) : null}
       </Button>
       {panel}
-      {open ? <button type="button" aria-hidden="true" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={function () { setOpen(false); }} /> : null}
-      <span className={cn("hidden")}>{open ? "open" : "closed"}</span>
     </div>
   );
 }

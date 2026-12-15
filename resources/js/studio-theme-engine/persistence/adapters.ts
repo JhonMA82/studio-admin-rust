@@ -200,7 +200,10 @@ export class ServerTransportAdapter implements PreferencesAdapter {
       } catch (e) {
         lastError = e;
         attempt += 1;
-        if (attempt <= this.retries && this.delayMs > 0) await new Promise(function (r) { setTimeout(r, 0); });
+        if (attempt <= this.retries && this.delayMs > 0) {
+          const delay = this.delayMs;
+          await new Promise(function (resolve) { setTimeout(resolve, delay); });
+        }
       }
     }
     this.lastError = lastError;

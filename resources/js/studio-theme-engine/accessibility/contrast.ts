@@ -23,19 +23,28 @@ export function parseColor(value: string): SrgbStop | null {
   const fn = /^(rgba?|hsla?|oklch|oklab)\(([^)]*)\)$/i.exec(v);
   if (!fn) return null;
   const kind = fn[1].toLowerCase();
-  const body = fn[2].replace(/\//g, " ").split(/\s*,\s*|\s+/).filter(Boolean);
+  const rawBody = fn[2].trim();
+  let alpha = 1;
+  let channelBody = rawBody;
+  const slash = rawBody.indexOf("/");
+  const parseAlpha = function (raw: string): number {
+    const parsed = raw.trim().endsWith("%") ? parseFloat(raw) / 100 : parseFloat(raw);
+    return Number.isNaN(parsed) ? NaN : clamp01(parsed);
+  };
+  if (slash >= 0) {
+    alpha = parseAlpha(rawBody.slice(slash + 1));
+    channelBody = rawBody.slice(0, slash).trim();
+  }
+  const body = channelBody.split(/\s*,\s*|\s+/).filter(Boolean);
+  if (slash < 0 && body.length === 4) {
+    alpha = parseAlpha(body.pop() as string);
+  }
   const nums: number[] = [];
   for (const part of body) {
     if (part.endsWith("%")) nums.push(parseFloat(part) / 100);
     else nums.push(parseFloat(part));
   }
-  if (nums.some(function (n) { return Number.isNaN(n); })) return null;
-  let alpha = 1;
-  const slash = v.indexOf("/");
-  if (slash >= 0) {
-    const a = v.slice(slash + 1).replace(")", "").trim();
-    alpha = a.endsWith("%") ? parseFloat(a) / 100 : parseFloat(a);
-  }
+  if (nums.length < 3 || nums.some(function (n) { return Number.isNaN(n); }) || Number.isNaN(alpha)) return null;
   if (kind === "rgb" || kind === "rgba") {
     const conv = function (n: number) { return n > 1 ? n / 255 : n; };
     return { r: clamp01(conv(nums[0])), g: clamp01(conv(nums[1])), b: clamp01(conv(nums[2])), alpha: alpha };
